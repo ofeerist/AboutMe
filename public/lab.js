@@ -138,7 +138,7 @@ function mount(scene,mode){
     function sync(){
       params[key]=input.valueAsNumber;
       output.value=input.value;
-      if(marker){marker.style.setProperty('--size',input.value+'px');refreshPointer();}
+      if(marker&&key==='size'){marker.style.setProperty('--size',input.value+'px');refreshPointer();}
     }
     input.oninput=()=>{sync();draw();};
     sync();find('.controls').append(label);
