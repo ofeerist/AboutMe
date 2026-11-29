@@ -1,4 +1,4 @@
-import {workshopScenes} from './workshop.js';
+import {weldingScene} from './workshop.js';
 import {createRenderer} from './renderer.js';
 
 import {mountCube} from './cube.js';
@@ -35,7 +35,7 @@ const scenes=[
       ['Линза, волны и маска в одном проходе','В веб-версии фрагментный шейдер совмещает деформацию, смешивание рисунков и маску проёма. Для каждого эффекта не нужна отдельная полноэкранная копия изображения. Рама остаётся устойчивой даже на максимуме линзы, поэтому движение воспринимается как свойство полотна.']
     ],
     controls:[['level','Паранормальность',0,100,1,70],['lens','Сила искажения',0,1,.01,.3]]
-  }, ...workshopScenes
+  }, weldingScene
 ];
 
 const pointer={x:0,y:0,active:false};
@@ -66,9 +66,7 @@ const hints={
   sonar:['Щелчок по дну — импульс.','Коснитесь дна, чтобы послать импульс.'],
   highlight:['Тяните вершину для деформации, грань для вращения.','Тяните точку одним пальцем, чтобы изменить вершину. Тяните грань, чтобы вращать куб.'],
   painting:['Двигайте курсором даже за пределами полотна, чтобы изменить направление взгляда.','Коснитесь страницы и проведите пальцем: глаз повернётся вслед за касанием.'],
-  outline:['Наведите на лампу для подсветки. Удерживайте и тяните, чтобы повернуть.','Прижмите палец к лампе для подсветки. Ведите в сторону для поворота.'],
-  lightning:['Зажмите сцену минимум на секунду и отпустите для цепного разряда.','Удерживайте палец на сцене минимум секунду. Отпустите для разряда.'],
-  welding:['Удерживайте кнопку и ведите сопло вдоль светлой трещины и её ветвей.','Прижмите палец к трещине и медленно проведите по обеим ветвям.']
+  welding:['Удерживайте кнопку мыши и ведите курсор вдоль светлой трещины и её ветвей.','Прижмите палец к трещине и медленно проведите по обеим ветвям.']
 };
 
 function mount(scene,mode){
@@ -128,16 +126,14 @@ function mount(scene,mode){
     schedule();
   }
   function schedule(){
-    if(scene.id!=='outline'&&!paused&&visible&&!document.hidden&&drawScene){
+    if(!paused&&visible&&!document.hidden&&drawScene){
       if(!frame)frame=requestAnimationFrame(tick);
     }else{cancelAnimationFrame(frame);frame=0;previous=0;}
   }
   function playback(){
-    find('.pause').hidden=scene.id==='outline';
     find('.pause').textContent=paused?'Продолжить':'Пауза';
     schedule();
   }
-  canvas.addEventListener('sceneinput',()=>{if(paused||scene.id==='outline')draw();});
   canvas.addEventListener('sceneactivate',()=>{if(mode>=3){paused=false;playback();}});
   if(scanner){
     const trigger=document.createElement('button');
