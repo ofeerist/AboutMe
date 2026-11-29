@@ -65,3 +65,7 @@ footer{padding-block:1.5rem;border-top:1px solid var(--line);color:var(--soft)}
 .cube-view:active{cursor:grabbing}
 .cube-view[hidden]{display:none}
 #highlight .controls{max-width:900px}
+#welding canvas,#drone-arm canvas{touch-action:none;cursor:crosshair}
+#outline,#welding{--accent:#eac98c}
+#lightning,#drone-arm{--accent:#8edaff}
+:is(#outline,#lightning,#drone-arm,#welding) canvas{mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}

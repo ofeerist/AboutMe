@@ -1,3 +1,4 @@
+import {workshopScenes} from './workshop.js';
 import {createRenderer} from './renderer.js';
 
 import {mountCube} from './cube.js';
@@ -34,7 +35,7 @@ const scenes=[
       ['Линза, волны и маска в одном проходе','В веб-версии фрагментный шейдер совмещает деформацию, смешивание рисунков и маску проёма. Для каждого эффекта не нужна отдельная полноэкранная копия изображения. Рама остаётся устойчивой даже на максимуме линзы, поэтому движение воспринимается как свойство полотна.']
     ],
     controls:[['level','Паранормальность',0,100,1,70],['lens','Сила искажения',0,1,.01,.3]]
-  }
+  }, ...workshopScenes
 ];
 
 const pointer={x:0,y:0,active:false};
@@ -91,7 +92,7 @@ function mount(scene,mode){
   let visible=false,previous=0,frame=0;
   const scanner=mode===0?mountContacts(find('.viewport')):null;
   function draw(){drawScene?.(params,time,gaze,scanner?.radii);}
-  try{drawScene=createRenderer(canvas,mode,draw);}catch(error){
+  try{drawScene=createRenderer(canvas,mode>=3?scene.id:mode,draw);}catch(error){
     console.error(error);
     find('.error').hidden=false;
   }
@@ -113,6 +114,8 @@ function mount(scene,mode){
     find('.pause').textContent=paused?'Продолжить':'Пауза';
     schedule();
   }
+  canvas.addEventListener('sceneinput',()=>{if(paused)draw();});
+  canvas.addEventListener('sceneactivate',()=>{if(mode>=3){paused=false;playback();}});
   if(scanner){
     const trigger=document.createElement('button');
     trigger.className='scan-trigger';
@@ -162,7 +165,7 @@ function mount(scene,mode){
     find('.reset').addEventListener('click',()=>requestAnimationFrame(cube.draw));
     setCube(true);
   }
-  find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());scanner?.reset();time=0;previous=0;draw();};
+  find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());scanner?.reset();drawScene?.reset?.();time=0;previous=0;draw();};
   find('.pause').onclick=()=>{paused=!paused;playback();};
   function aim(){
     if(!visible||mode===0)return;
@@ -195,7 +198,7 @@ function mount(scene,mode){
     }
     if(paused||!frame)draw();
   }
-  if(mode!==0)pointerObservers.push(aim);
+  if(mode===1||mode===2)pointerObservers.push(aim);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;aim();schedule();}).observe(canvas);
   new ResizeObserver(()=>{aim();draw();}).observe(canvas);
   document.addEventListener('visibilitychange',schedule);

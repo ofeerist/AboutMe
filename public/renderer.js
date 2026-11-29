@@ -1,3 +1,4 @@
+import {workshopRenderer} from './workshop.js';
 import {contacts,origins} from './contacts.js';
 
 // TerrainScanner's distance pulse and density mask on an orthographic seabed.
@@ -165,6 +166,9 @@ export function createRenderer(canvas, mode, invalidate){
       gl.useProgram(shader);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
       gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
     }};
+  }
+  if(typeof mode==='string'){
+    return workshopRenderer(canvas,gl,fragment=>mesh(quad,fragment,[-1,-1,1,-1,-1,1,1,1]),mode);
   }
   const coords=[];
   if(mode===0){
