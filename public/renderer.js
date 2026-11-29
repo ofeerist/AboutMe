@@ -2,7 +2,8 @@
 const terrainVertex = `
 attribute vec2 position;
 uniform vec2 viewport;
-uniform float time, density, ringWidth, speed, pixelRatio, relief, trailPower, glow;
+uniform float time, density, ringWidth, speed, pixelRatio, baseDensity;
+uniform float boost, visibility, colorDistance, forceWidth, variation;
 varying vec3 tint;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.5453);}
 void main(){
@@ -13,19 +14,33 @@ void main(){
     h+=abs(sin(p.x*k*3.+sin(p.y*3.1*k))*cos(p.y*k*2.3))*.25/k;
   }
   h*=1.05*exp(-1.7*dot(p,p))+.18;
-  h*=relief;
-  float dist=length(p-vec2(-.25,.12));
-  float delta=mod(time*speed*.24+.78-dist+2.,2.);
-  float pulse=exp(-pow(min(delta,2.-delta)/ringWidth,2.));
-  float trail=exp(-delta*5./trailPower)*(.5+.5*cos(delta*100.));
-  float light=.26+.68*h+.4*trail;
-  tint=mix(vec3(.24,.84,.72)*light,vec3(.95,1.,.48),pulse)*glow;
+  vec3 world=vec3(p.x,h*.42,p.y)*95.;
+  float dist=length(world);
+  float cameraDistance=distance(world,vec3(0.,18.,-48.));
+  // Sonar.unity allows a ping every five seconds, out to 500 world units.
+  float period=5.*speed;
+  float radius=mod(time*speed+55.,period);
+  float gap=500.;
+  for(int i=0;i<10;i++){
+    float r=radius+float(i)*period;
+    if(r<=500.)gap=min(gap,abs(dist-r));
+  }
+  float pulse=1.-smoothstep(0.,ringWidth,gap);
+  float discovery=.8*(1.-smoothstep(10.,105.,dist));
+  float probability=(baseDensity+discovery*(density-baseDensity)*1.4)
+                    *pow(max(0.,1.-cameraDistance/800.),1.41);
+  if(gap<forceWidth)probability+=boost;
+  float depth=clamp((cameraDistance-1.)/(colorDistance-1.),0.,1.);
+  vec3 color=mix(vec3(.093372,1.,0.),vec3(1.,.440732,.127359),depth);
+  if(pulse>.01)color=vec3(1.,.12549,0.);
+  float alpha=visibility*(1.-hash(p.yx)*variation)*(1.+pulse*3.)*(1.+discovery*1.45);
+  tint=color*clamp(alpha,0.,1.);
   float aspect=viewport.x/viewport.y;
   float zoom=min(1.,aspect/1.8);
   vec2 iso=vec2((p.x*.90-p.y*.76)/aspect,(p.x*.30+p.y*.37+h*.98)-.25)*zoom*1.68;
   gl_Position=vec4(iso,0.,1.);
   gl_PointSize=(1.15+.8*h+pulse*.9)*pixelRatio;
-  if(hash(p)>density) gl_Position.x=3.;
+  if(hash(p)>probability) gl_Position.x=3.;
 }`;
 const dots = `precision mediump float;varying vec3 tint;
 void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(tint,1.-smoothstep(.3,.5,d));}`;
@@ -170,11 +185,10 @@ export function createRenderer(canvas, mode, invalidate){
     if(mode!==2){
       bed.bind();const u=bed.uniforms;
       gl.uniform2f(u.viewport,w,h);gl.uniform1f(u.pixelRatio,ratio);
-      gl.uniform1f(u.time,time);gl.uniform1f(u.speed,mode===0?params[0]:.18);
-      gl.uniform1f(u.ringWidth,mode===0?params[1]*.008:.016);gl.uniform1f(u.density,mode===0?params[2]:.35);
-      gl.uniform1f(u.relief,mode===0?params[3]:.45);
-      gl.uniform1f(u.trailPower,mode===0?params[4]:1.);
-      gl.uniform1f(u.glow,mode===0?params[5]:.65);
+      gl.uniform1f(u.time,time);
+      const sonarParams=mode===0?params:[30,20,.3,.1,4,1,75,.32,1];
+      const fields=['speed','ringWidth','density','baseDensity','boost','visibility','colorDistance','forceWidth','variation'];
+      fields.forEach((key,index)=>gl.uniform1f(u[key],sonarParams[index]));
       gl.drawArrays(gl.POINTS,0,coords.length/2);
     }
     if(mode!==0){
