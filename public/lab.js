@@ -1,5 +1,6 @@
 import {createRenderer} from './renderer.js';
 
+import {mountCube} from './cube.js';
 import {mountContacts} from './contacts.js';
 
 const scenes=[
@@ -17,13 +18,13 @@ const scenes=[
       ['research','Сигнал научного судна, %',0,150,1,100]]
   },{
     id:'highlight', name:'Highlight', project:'Survivors',
-    description:'Ведите курсор по морской карте, затем выведите его за край. Уголки сменятся стрелкой, которая покажет направление на курсор.',
+    description:'Поверните куб перетаскиванием или измените его масштаб. Уголки охватывают видимую проекцию. В режиме курсора выведите указатель за карту, чтобы увидеть краевую стрелку.',
     notes:[
       ['Один вызов для списка целей','В Unity игровой код передаёт позиции, габариты и цвета целей одним буфером. Процедурный вызов рисует маркеры всего списка. Это сокращает работу по обновлению отдельных UI-элементов, когда одновременно видны десятки контактов.'],
       ['Рамка подстраивается под камеру','Вершинный шейдер проецирует восемь углов объёма цели на экран и ставит спрайты на крайние координаты. При повороте камеры рамка сразу учитывает новый силуэт ограничивающего объёма. Художнику достаточно одного атласа уголков для предметов разных размеров.'],
-      ['Одна цель в кадре и за краем','Те же экранные координаты дают точку для краевой стрелки. Игровой код может хранить одну запись о цели при обоих состояниях. В веб-демо цель одна — курсор, поэтому переход воспроизведён обычным элементом страницы. Преимущество пакетной отрисовки относится к игровой версии.']
+      ['Одна цель в кадре и за краем','Те же экранные координаты дают точку для краевой стрелки. Игровой код может хранить одну запись о цели при обоих состояниях. В веб-демо проекцию куба рассчитывает JavaScript. В режиме курсора переход воспроизведён обычным элементом страницы. Преимущество пакетной отрисовки относится к игровой версии.']
     ],
-    controls:[['size','Размер метки',20,84,1,40]]
+    controls:[['size','Размер метки',20,84,1,40],['scale','Масштаб куба',.45,1.8,.05,1],['angle','Поворот, °',0,360,1,32]]
   },{
     id:'painting',name:'Глаз маяка',project:'Static Dread: The Lighthouse',
     description:'Чем выше паранормальность, тем яснее проступает глаз в фонаре. Его взгляд следует за указателем по всей странице.',
@@ -140,12 +141,34 @@ function mount(scene,mode){
     sync();find('.controls').append(label);
     return {reset(){input.value=start;sync();}};
   });
+  let cube=null;
+  if(marker){
+    const angle=find('#highlight-2');
+    cube=mountCube(find('.viewport'),params,value=>{
+      angle.value=Math.round(value);angle.dispatchEvent(new Event('input'));
+    });
+    const toggle=document.createElement('button');
+    function setCube(active){
+      cube.canvas.hidden=!active;
+      toggle.textContent=active?'Цель: куб':'Цель: курсор';
+      toggle.setAttribute('aria-pressed',String(active));
+      for(const input of [find('#highlight-1'),angle])input.disabled=!active;
+      marker.hidden=active||!pointer.active;
+      cube.draw();refreshPointer();
+    }
+    toggle.onclick=()=>setCube(cube.canvas.hidden);
+    find('.tools button').before(toggle);
+    find('.controls').addEventListener('input',cube.draw);
+    find('.reset').addEventListener('click',()=>requestAnimationFrame(cube.draw));
+    setCube(true);
+  }
   find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());scanner?.reset();time=0;previous=0;draw();};
   find('.pause').onclick=()=>{paused=!paused;playback();};
   function aim(){
     if(!visible||mode===0)return;
     const rect=canvas.getBoundingClientRect();
-    if(marker){
+    if(marker&&!cube?.canvas.hidden){marker.hidden=true;}
+    else if(marker){
       marker.hidden=!pointer.active;
       if(pointer.active){
         const halfW=rect.width/2, halfH=rect.height/2;
