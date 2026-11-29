@@ -40,3 +40,8 @@ footer{padding-block:1.5rem;border-top:1px solid var(--line);color:var(--soft)}
 :focus-visible{outline:2px solid #d4ec9f;outline-offset:3px}
 @media(max-width:1100px){.controls{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:700px){header{min-height:58px}.brand{font-size:1rem}nav a{font-size:.85rem}.intro{display:block}.bio{margin-top:1rem}.stage{display:block;padding-top:2rem}.viewport{height:clamp(260px,72vw,400px);margin-inline:calc(-1 * var(--pad))}.description{max-width:44ch;margin-top:.8rem}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.detail{grid-template-columns:1fr;gap:1rem}.detail dl>div{display:block}.project{font-size:.78rem}}
+
+.cursor-highlight{position:fixed;top:0;left:0;z-index:1000;width:var(--size,40px);height:var(--size,40px);background:#26d9ff;mask:url(SolarSuitHighlightCorners.png) center / 100% 100% no-repeat;pointer-events:none}
+#sonar canvas,#highlight canvas{mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 14%,#000 86%,transparent);mask-composite:intersect}
+.controls{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));max-width:900px}
+#highlight .controls{max-width:300px}

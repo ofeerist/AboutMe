@@ -4,30 +4,49 @@ const scenes=[
   {
     id:'sonar', name:'SonarShader', project:'Static Dread: The Submarine',
     description:'Акустический импульс прочерчивает карту морского дна. Подберите плотность точек, чтобы разглядеть рельеф между вспышками.',
-    controls:[['Скорость импульса',1,80,1,30],['Ширина кольца',.5,40,.5,20],
-      ['Плотность разведки',0,1,.001,.527],['Базовая плотность',0,1,.001,.101],
-      ['Усиление волны',0,8,.1,4],['Видимость',0,10,.01,3.18],
-      ['Дальность цвета',5,250,.01,75.39],['Ширина уплотнения',.1,5,.01,.32],
-      ['Разброс яркости',0,1,.01,1]]
+    controls:[['speed','Скорость импульса',1,80,1,30],['ringWidth','Ширина кольца',.5,40,.5,20],
+      ['density','Плотность точек',0,1,.001,.527]]
   },{
     id:'highlight', name:'Highlight', project:'Survivors',
-    description:'Кристалл улучшения отмечен голубыми уголками. Сдвиньте его за горизонтальную или вертикальную границу, чтобы увидеть игровой указатель.',
-    controls:[['Размер уголков',.01,.12,.001,.045],['Дистанция',5,250,1,65],
-      ['Положение X',-130,130,1,0],['Отступ от края',.01,.3,.01,.05],
-      ['Размер стрелки',.01,.15,.001,.055],['Мин. масштаб вдали',.1,1,.01,.75],
-      ['Положение Y',-130,130,1,0],['Поворот стрелки, °',-180,180,1,-90],
-      ['Начало уменьшения',0,100,1,50],['Конец уменьшения',101,300,1,200]]
+    description:'Голубые уголки из Survivors следуют за указателем по всей странице.',
+    controls:[['size','Размер метки',20,84,1,40]]
   },{
     id:'painting',name:'Глаз маяка',project:'Static Dread: The Lighthouse',
-    description:'Поднимите паранормальность и проведите курсором по полотну. Взгляд следует за вами сквозь искажения краски.',
-    controls:[['Паранормальность',0,100,1,70],['Проявление рисунка',0,1,.01,1],
-      ['Ход зрачка',0,.6,.01,.2],['Масштаб зрачка',.65,1.5,.01,1],
-      ['Область взгляда',.65,1.4,.01,1],['Амплитуда волн',0,.25,.01,.05],
-      ['Частота волн',0,20,.1,1],['Скорость волн',0,2,.1,.7],
-      ['Сила линзы',0,1,.01,.3],['Скорость линзы',0,2,.1,.4],
-      ['Интенсивность шума',0,4,.1,3]]
+    description:'Чем выше паранормальность, тем яснее проступает глаз в фонаре. Его взгляд следует за указателем по всей странице.',
+    controls:[['level','Паранормальность',0,100,1,70],['lens','Сила искажения',0,1,.01,.3]]
   }
 ];
+
+const marker=document.createElement('div');
+marker.className='cursor-highlight';
+marker.setAttribute('aria-hidden','true');
+marker.hidden=true;
+document.body.append(marker);
+const pointer={x:0,y:0,active:false};
+const pointerObservers=[];
+let pending=0;
+function refreshPointer(){
+  if(pending)return;
+  pending=requestAnimationFrame(()=>{
+    pending=0;
+    marker.hidden=!pointer.active;
+    marker.style.transform=`translate3d(${pointer.x}px,${pointer.y}px,0) translate(-50%,-50%)`;
+    pointerObservers.forEach(update=>update());
+  });
+}
+function track(event){
+  if(!event.isPrimary)return;
+  Object.assign(pointer,{x:event.clientX,y:event.clientY,active:true});
+  refreshPointer();
+}
+function release(){pointer.active=false;refreshPointer();}
+window.addEventListener('pointermove',track,{passive:true});
+window.addEventListener('pointerdown',track,{passive:true});
+window.addEventListener('pointerup',event=>{if(event.pointerType==='touch')release();});
+window.addEventListener('pointercancel',release);
+document.documentElement.addEventListener('pointerleave',release);
+window.addEventListener('blur',release);
+window.addEventListener('scroll',refreshPointer,{passive:true});
 
 function mount(scene,mode){
   const section=document.querySelector('#exhibit').content.firstElementChild.cloneNode(true);
@@ -39,7 +58,7 @@ function mount(scene,mode){
   const canvas=find('canvas');
   canvas.setAttribute('aria-label',scene.name+' — интерактивное превью');
   document.querySelector('#lab').append(section);
-  const params=scene.controls.map(control=>control[4]);
+  const params={};
   const gaze=[0,0];
   let time=0,drawScene,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let visible=false,previous=0,frame=0;
@@ -62,33 +81,43 @@ function mount(scene,mode){
     find('.pause').textContent=paused?'Продолжить':'Пауза';
     schedule();
   }
-  const inputs=scene.controls.map(([title,min,max,step,start],index)=>{
+  const inputs=scene.controls.map(([key,title,min,max,step,start],index)=>{
     const label=document.createElement('label'),input=document.createElement('input');
     const output=document.createElement('output');
     input.type='range';
     Object.assign(input,{min,max,step,value:start,id:scene.id+'-'+index});
     label.htmlFor=input.id;label.append(title,output,input);
     input.setAttribute('aria-label',title);
-    function sync(){params[index]=input.valueAsNumber;output.value=input.value;}
+    function sync(){
+      params[key]=input.valueAsNumber;
+      output.value=input.value;
+      if(mode===1)marker.style.setProperty('--size',input.value+'px');
+    }
     input.oninput=()=>{sync();draw();};
     sync();find('.controls').append(label);
     return {reset(){input.value=start;sync();}};
   });
   find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());time=0;draw();};
   find('.pause').onclick=()=>{paused=!paused;playback();};
-  if(mode===2){
-    canvas.onpointermove=canvas.onpointerdown=event=>{
-      const rect=canvas.getBoundingClientRect();
-      const side=Math.min(rect.width,rect.height)*.86;
-      const x=(event.clientX-rect.left-rect.width/2)/side-.023;
-      const y=(rect.height/2-event.clientY+rect.top)/side-.392;
-      const scale=Math.max(.35,Math.hypot(x,y));
-      gaze[0]=x/scale;gaze[1]=y/scale;draw();
-    };
-    canvas.onpointerleave=()=>{gaze.fill(0);draw();};
+  function aim(){
+    if(!visible||mode===0)return;
+    const rect=canvas.getBoundingClientRect();
+    if(!pointer.active){gaze.fill(mode===1?-10:0);}
+    else if(mode===1){
+      gaze[0]=(pointer.x-rect.left)/rect.width;
+      gaze[1]=1-(pointer.y-rect.top)/rect.height;
+    }else{
+      const height=Math.min(rect.width,rect.height)*.86;
+      const x=pointer.x-(rect.left+rect.width/2+.018*height);
+      const y=(rect.top+rect.height/2-.36*height)-pointer.y;
+      const distance=Math.max(height*.18,Math.hypot(x,y));
+      gaze[0]=x/distance;gaze[1]=y/distance;
+    }
+    if(paused||!frame)draw();
   }
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule();}).observe(canvas);
-  new ResizeObserver(draw).observe(canvas);
+  if(mode!==0)pointerObservers.push(aim);
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;aim();schedule();}).observe(canvas);
+  new ResizeObserver(()=>{aim();draw();}).observe(canvas);
   document.addEventListener('visibilitychange',schedule);
   playback();draw();
 }
