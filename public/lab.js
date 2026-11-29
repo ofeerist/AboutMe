@@ -8,7 +8,7 @@ const scenes=[
       ['density','Плотность точек',0,1,.001,.527]]
   },{
     id:'highlight', name:'Highlight', project:'Survivors',
-    description:'Голубые уголки из Survivors следуют за указателем по всей странице.',
+    description:'Ведите курсор по морской карте, затем выведите его за край. Уголки сменятся стрелкой, которая покажет направление на курсор.',
     controls:[['size','Размер метки',20,84,1,40]]
   },{
     id:'painting',name:'Глаз маяка',project:'Static Dread: The Lighthouse',
@@ -17,11 +17,6 @@ const scenes=[
   }
 ];
 
-const marker=document.createElement('div');
-marker.className='cursor-highlight';
-marker.setAttribute('aria-hidden','true');
-marker.hidden=true;
-document.body.append(marker);
 const pointer={x:0,y:0,active:false};
 const pointerObservers=[];
 let pending=0;
@@ -29,8 +24,6 @@ function refreshPointer(){
   if(pending)return;
   pending=requestAnimationFrame(()=>{
     pending=0;
-    marker.hidden=!pointer.active;
-    marker.style.transform=`translate3d(${pointer.x}px,${pointer.y}px,0) translate(-50%,-50%)`;
     pointerObservers.forEach(update=>update());
   });
 }
@@ -58,6 +51,13 @@ function mount(scene,mode){
   const canvas=find('canvas');
   canvas.setAttribute('aria-label',scene.name+' — интерактивное превью');
   document.querySelector('#lab').append(section);
+  const marker=mode===1?document.createElement('span'):null;
+  if(marker){
+    marker.className='cursor-highlight';
+    marker.setAttribute('aria-hidden','true');
+    marker.hidden=true;
+    find('.viewport').append(marker);
+  }
   const params={};
   const gaze=[0,0];
   let time=0,drawScene,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -91,7 +91,7 @@ function mount(scene,mode){
     function sync(){
       params[key]=input.valueAsNumber;
       output.value=input.value;
-      if(mode===1)marker.style.setProperty('--size',input.value+'px');
+      if(marker){marker.style.setProperty('--size',input.value+'px');refreshPointer();}
     }
     input.oninput=()=>{sync();draw();};
     sync();find('.controls').append(label);
@@ -102,6 +102,20 @@ function mount(scene,mode){
   function aim(){
     if(!visible||mode===0)return;
     const rect=canvas.getBoundingClientRect();
+    if(marker){
+      marker.hidden=!pointer.active;
+      if(pointer.active){
+        const halfW=rect.width/2, halfH=rect.height/2;
+        const dx=pointer.x-rect.left-halfW, dy=pointer.y-rect.top-halfH;
+        const outside=Math.abs(dx)>halfW||Math.abs(dy)>halfH;
+        // Intersect the centre-to-target ray with an inset preview rectangle.
+        const inset=Math.max(params.size*.71+2,Math.min(halfW,halfH)*.05);
+        const scale=outside?1/Math.max(Math.abs(dx)/(halfW-inset),Math.abs(dy)/(halfH-inset)):1;
+        const angle=outside?Math.atan2(dy,dx)*180/Math.PI+90:0;
+        marker.classList.toggle('edge-arrow',outside);
+        marker.style.transform=`translate(${halfW+dx*scale}px,${halfH+dy*scale}px) translate(-50%,-50%) rotate(${angle}deg)`;
+      }
+    }
     if(!pointer.active){gaze.fill(mode===1?-10:0);}
     else if(mode===1){
       gaze[0]=(pointer.x-rect.left)/rect.width;

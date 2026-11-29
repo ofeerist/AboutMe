@@ -9,7 +9,7 @@
 ## Эффекты
 
 - **SonarShader** использует параметры слоя дна Terrain_TerrainScanner.mat (SonarObject.shader), цвета глубины, плотность разведки, ширину фронта и уплотнение точек. Импульсы в демо автоматически повторяются с интервалом 5 секунд из Sonar.unity. Рельеф процедурный.
-- **Highlight** закрепляет игровые уголки SolarSuitHighlightCorners на указателе по всей странице. Цвет взят из upgradeCrystalHighlightColor.
+- **Highlight** показывает SolarSuitHighlightCorners внутри окна батиметрической карты. Когда курсор покидает окно, SolarSuitHighlightArrow у края указывает на его положение. Цвет взят из upgradeCrystalHighlightColor.
 - **Глаз маяка** смешивает рисунки 6 и Pic6. Параметры волн, линзы и шума взяты из Supporter1.mat. В веб-версии локальное смещение текстуры заставляет нарисованный зрачок следить за указателем на странице. Рамка и маска проёма спроецированы с модели Frame.6 и текстуры PropsTex.
 
 ## Cloudflare Workers

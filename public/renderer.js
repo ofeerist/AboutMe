@@ -51,13 +51,23 @@ uniform vec2 viewport, pointer;
 uniform float time;
 void main(){
   vec2 aspect=vec2(viewport.x/viewport.y,1.);
-  vec2 p=floor((uv-.5)*aspect*240.)/240.;
-  float wave=sin(p.y*94.+sin(p.x*12.+time*.5)*2.+time)
-            +sin(p.x*17.+p.y*65.-time*.7);
+  vec2 p=(uv-.5)*aspect;
+  // A fictional archipelago, surveyed as nested isobaths on a plotting chart.
+  vec2 q=mat2(.87,-.50,.50,.87)*p;
+  float ridge=q.y+.13*sin(q.x*6.)+.036*sin(q.x*17.);
+  float height=.36*exp(-18.*ridge*ridge)*( .72+.35*cos(q.x*8.))
+              +.027*sin(q.y*29.+q.x*8.)+.012*cos(q.x*41.-q.y*24.);
+  float band=abs(fract(height*28.+.5)-.5);
+  float contour=1.-smoothstep(.014,.072,band);
+  float land=smoothstep(.325,.335,height);
+  vec3 sea=mix(vec3(.038,.085,.105),vec3(.095,.215,.23),clamp(height*2.3,0.,1.));
+  vec3 color=mix(sea,vec3(.29,.31,.24),land);
+  color+=contour*mix(vec3(.09,.17,.16),vec3(.13,.12,.07),land);
+  vec2 cell=abs(fract(p*8.+.5)-.5);
+  color+=.036*(1.-smoothstep(.002,.014,min(cell.x,cell.y)));
   float d=length((uv-pointer)*aspect);
-  float ripple=(.5+.5*cos(d*85.-time*3.))*exp(-12.*d);
-  vec3 color=mix(vec3(.028,.087,.109),vec3(.085,.205,.216),smoothstep(.5,1.95,wave));
-  gl_FragColor=vec4(color+ripple*vec3(.025,.18,.22),1.);
+  float echo=exp(-d*14.)*(.5+.5*cos(d*65.-time*2.));
+  gl_FragColor=vec4(color+echo*vec3(.015,.10,.09),1.);
 }`;
 
 // The eye is painted directly on Pic6. Move its pupil inside the lantern.
