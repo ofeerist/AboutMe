@@ -53,7 +53,7 @@ void main(){
   // Add signed heights before deriving brightness so opposite phases cancel.
   float field=.65*scanDisplacement+echo.x+echo.y;
   float signal=abs(field);
-  h+=.042*clamp(field,-2.,2.);
+  h+=.0105*clamp(field,-2.,2.);
   probability+=signal*2.5;
   vec2 weights=abs(echo);
   vec3 echoColor=(weights.x*vec3(.30,1.,.80)+weights.y*vec3(.22,.76,1.))/max(.001,weights.x+weights.y);

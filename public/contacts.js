@@ -18,6 +18,7 @@ export function mountContacts(viewport){
   const icons=contacts.map(contact=>{
     const mark=document.createElement('div');
     mark.className='sonar-contact';
+    mark.hidden=true;
     mark.style.color=contact.color;
     const ship=new Image();
     ship.src='contacts/'+contact.id+'.webp';
@@ -37,21 +38,34 @@ export function mountContacts(viewport){
     });
   }).observe(viewport);
   const distances=contacts.map((_,i)=>Math.hypot(...origins.slice(i*3,i*3+3)));
-  return (radii,width)=>{
-    distances.forEach((distance,i)=>{
-      let gap=Infinity;
-      for(const r of radii)if(r>=0)gap=Math.min(gap,Math.abs(distance-r));
-      const t=Math.min(1,gap/width);
-      icons[i].style.setProperty('--reveal',1-t*t*(3-2*t));
-    });
+  const radii=new Float32Array(10).fill(-1);
+  const timers=[];
+  let nextSlot=0;
+  return {
+    radii,
+    emit(){
+      radii[nextSlot]=0;
+      nextSlot=(nextSlot+1)%radii.length;
+    },
+    advance(seconds,speed){
+      for(let slot=0;slot<radii.length;slot++){
+        const start=radii[slot];
+        if(start<0)continue;
+        const end=start+seconds*speed;
+        distances.forEach((distance,i)=>{
+          if(start<distance&&distance<=end){
+            icons[i].hidden=false;
+            clearTimeout(timers[i]);
+            timers[i]=setTimeout(()=>{icons[i].hidden=true;},10000);
+          }
+        });
+        radii[slot]=end>500?-1:end;
+      }
+    },
+    reset(){
+      radii.fill(-1);
+      nextSlot=0;
+      icons.forEach((icon,i)=>{clearTimeout(timers[i]);icon.hidden=true;});
+    }
   };
-}
-
-export function updateScanRadii(radii,time,speed){
-  const spacing=5*speed;
-  const first=(time*speed+55)%spacing;
-  for(let i=0;i<radii.length;i++){
-    const radius=first+i*spacing;
-    radii[i]=radius<=500?radius:-1;
-  }
 }

@@ -1,11 +1,11 @@
 import {createRenderer} from './renderer.js';
 
-import {mountContacts,updateScanRadii} from './contacts.js';
+import {mountContacts} from './contacts.js';
 
 const scenes=[
   {
     id:'sonar', name:'SonarShader', project:'Static Dread: The Submarine',
-    description:'Следите за оранжевым импульсом: когда он достигает катера, вспыхивает зелёная рамка, у научного судна — голубая. Мелкая рябь от кораблей слегка приподнимает точки дна.',
+    description:'Щёлкните по дну, чтобы послать импульс. Когда кольцо достигнет корабля, его силуэт и рамка появятся на 10 секунд. Пока корабль скрыт, его можно найти по ряби.',
     notes:[
       ['Волна огибает рельеф','Плоское кольцо поверх картинки сохранило бы форму круга даже на склоне. Здесь шейдер для каждой вершины сравнивает её трёхмерное расстояние до источника с радиусом волны. Один фронт пересекает склон и впадину на разной высоте: по отклику можно читать форму дна.'],
       ['Два контакта на одной сетке','Игровая логика задаёт источник, возраст и амплитуду сигнала. GPU подсвечивает уже существующие точки дна для обоих энкаунтеров в одном вызове отрисовки рельефа. Не приходится создавать отдельное кольцо из объектов для каждого удара. В каждой точке складываются смещения от сканера и обоих кораблей. Встреча двух гребней даёт более высокий подъём, а впадина ослабляет встречный гребень.'],
@@ -86,22 +86,19 @@ function mount(scene,mode){
   const gaze=[0,0];
   let time=0,drawScene,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let visible=false,previous=0,frame=0;
-  const highlightContacts=mode===0?mountContacts(find('.viewport')):null;
-  const radii=mode===0?new Float32Array(10):null;
-  function draw(){
-    if(highlightContacts){
-      updateScanRadii(radii,time,params.speed);
-      highlightContacts(radii,params.ringWidth);
-    }
-    drawScene?.(params,time,gaze,radii);
-  }
+  const scanner=mode===0?mountContacts(find('.viewport')):null;
+  function draw(){drawScene?.(params,time,gaze,scanner?.radii);}
   try{drawScene=createRenderer(canvas,mode,draw);}catch(error){
     console.error(error);
     find('.error').hidden=false;
   }
   function tick(now){
     frame=0;
-    if(previous)time+=(now-previous)/1000;
+    if(previous){
+      const seconds=(now-previous)/1000;
+      time+=seconds;
+      scanner?.advance(seconds,params.speed);
+    }
     previous=now;draw();schedule();
   }
   function schedule(){
@@ -112,6 +109,18 @@ function mount(scene,mode){
   function playback(){
     find('.pause').textContent=paused?'Продолжить':'Пауза';
     schedule();
+  }
+  if(scanner){
+    const trigger=document.createElement('button');
+    trigger.className='scan-trigger';
+    trigger.setAttribute('aria-label','Послать импульс сонара');
+    trigger.onclick=()=>{
+      scanner.emit();
+      paused=false;
+      playback();
+      draw();
+    };
+    find('.viewport').append(trigger);
   }
   const inputs=scene.controls.map(([key,title,min,max,step,start],index)=>{
     const label=document.createElement('label'),input=document.createElement('input');
@@ -129,7 +138,7 @@ function mount(scene,mode){
     sync();find('.controls').append(label);
     return {reset(){input.value=start;sync();}};
   });
-  find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());time=0;previous=0;draw();};
+  find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());scanner?.reset();time=0;previous=0;draw();};
   find('.pause').onclick=()=>{paused=!paused;playback();};
   function aim(){
     if(!visible||mode===0)return;
