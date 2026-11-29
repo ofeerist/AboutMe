@@ -1,60 +1,91 @@
-import { createRenderer } from './renderer.js';
+import {createRenderer} from './renderer.js';
 
-const exhibits=[
-  {name:'SonarShader',project:'Static Dread: The Submarine',description:'Импульс проходит по морскому дну и проявляет рельеф облаком точек.',controls:[
-    ['Скорость импульса',0,3,.05,1],['Ширина кольца',.1,20,.1,4],['Плотность точек',.05,1,.01,.82]]},
-  {name:'Highlight',project:'Survivors',description:'Переместите цель за край экрана, чтобы рамка сменилась указателем направления.',controls:[
-    ['Размер маркера',2,15,.5,7],['Дистанция',0,220,1,65],['Положение цели',-100,100,1,0]]},
-  {name:'ImageDistortion',short:'Картина',project:'Static Dread: The Lighthouse',description:'Картина из игры оживает. Смешивайте исходное изображение с движущимся искажением.',controls:[
-    ['Амплитуда волн',0,.5,.01,.1],['Сила линзы',0,2,.01,.2],['Смешивание',0,1,.01,.8]]}
+const scenes=[
+  {
+    id:'sonar', name:'SonarShader', project:'Static Dread: The Submarine',
+    description:'Акустический импульс прочерчивает карту морского дна. Подберите плотность точек, чтобы разглядеть рельеф между вспышками.',
+    controls:[['Скорость импульса',0,3,.05,1],['Ширина кольца',.1,20,.1,4],
+      ['Плотность точек',.05,1,.01,.82],['Высота рельефа',.2,2,.05,1],
+      ['Длина следа',.1,4,.1,1],['Яркость свечения',.3,2,.05,1.25]]
+  },{
+    id:'highlight', name:'Highlight', project:'Survivors',
+    description:'Рамка держит цель в поле зрения. Сдвиньте объект за край сцены — направление покажет краевой маркер.',
+    controls:[['Размер рамки',2,15,.5,7],['Дистанция',0,220,1,65],
+      ['Положение цели',-100,100,1,0],['Отступ указателя',.02,.25,.01,.05],
+      ['Масштаб указателя',.5,4,.1,1.7],['Мин. масштаб вдали',.1,1,.05,.35]]
+  },{
+    id:'painting',name:'The Old One',project:'Static Dread: The Lighthouse',
+    description:'Поднимите паранормальность и проведите курсором по полотну. Взгляд следует за вами сквозь искажения краски.',
+    controls:[['Паранормальность',0,100,1,70],['Видимость глаза',0,1,.01,.5],
+      ['Ход зрачка',0,.6,.01,.2],['Размер зрачка',.03,.25,.01,.1],
+      ['Размер контура',.05,.35,.01,.15],['Амплитуда волн',0,.25,.01,.1],
+      ['Частота волн',0,20,.1,10],['Скорость волн',0,2,.1,.3],
+      ['Сила линзы',0,1,.01,.4],['Скорость линзы',0,2,.1,.2],
+      ['Интенсивность шума',0,4,.1,2]]
+  }
 ];
-const get=id=>document.getElementById(id);
-const values=exhibits.map(scene=>scene.controls.map(control=>control[4]));
-let mode=0, time=0, previous=0, frame=0, visible=true;
-let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let render;
-function draw(){render?.(mode,values[mode],time);}
-function tick(now){
-  frame=0;
-  if(!previous)previous=now;
-  time+=Math.min(.1,(now-previous)/1000);
-  previous=now;draw();schedule();
-}
-function schedule(){
-  if(!paused&&visible&&!document.hidden&&render){
-    if(!frame)frame=requestAnimationFrame(tick);
-  }else{cancelAnimationFrame(frame);frame=0;previous=0;}
-}
-function setPlayback(){
-  get('pause').textContent=paused?'▷  Продолжить':'Ⅱ  Пауза';
-  schedule();
-}
-function select(index){
-  mode=index;
-  const scene=exhibits[index];
-  get('name').textContent=scene.name;get('project').textContent=scene.project.toUpperCase();
-  get('desc').textContent=scene.description;
-  document.querySelectorAll('.switches button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===mode)));
-  get('controls').replaceChildren();
-  scene.controls.forEach(([title,min,max,step],i)=>{
-    const label=document.createElement('label'),input=document.createElement('input'),value=document.createElement('output');
-    label.textContent=title;input.type='range';input.setAttribute('aria-label',title);
-    Object.assign(input,{min,max,step,value:values[index][i]});
-    value.textContent=input.value;
-    input.oninput=()=>{values[index][i]=input.valueAsNumber;value.textContent=input.value;draw();};
-    label.append(value,input);get('controls').append(label);
+
+function mount(scene,mode){
+  const section=document.querySelector('#exhibit').content.firstElementChild.cloneNode(true);
+  section.id=scene.id;
+  const find=selector=>section.querySelector(selector);
+  find('.project').textContent=scene.project;
+  find('h2').textContent=scene.name;
+  find('.description').textContent=scene.description;
+  const canvas=find('canvas');
+  canvas.setAttribute('aria-label',scene.name+' — интерактивное превью');
+  document.querySelector('#lab').append(section);
+  const params=scene.controls.map(control=>control[4]);
+  const gaze=[0,0];
+  let time=0,drawScene,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let visible=false,previous=0,frame=0;
+  function draw(){drawScene?.(params,time,gaze);}
+  try{drawScene=createRenderer(canvas,mode,draw);}catch(error){
+    console.error(error);
+    find('.error').hidden=false;
+  }
+  function tick(now){
+    frame=0;
+    if(previous)time+=Math.min(.1,(now-previous)/1000);
+    previous=now;draw();schedule();
+  }
+  function schedule(){
+    if(!paused&&visible&&!document.hidden&&drawScene){
+      if(!frame)frame=requestAnimationFrame(tick);
+    }else{cancelAnimationFrame(frame);frame=0;previous=0;}
+  }
+  function playback(){
+    find('.pause').textContent=paused?'Продолжить':'Пауза';
+    schedule();
+  }
+  const inputs=scene.controls.map(([title,min,max,step,start],index)=>{
+    const label=document.createElement('label'),input=document.createElement('input');
+    const output=document.createElement('output');
+    input.type='range';
+    Object.assign(input,{min,max,step,value:start,id:scene.id+'-'+index});
+    label.htmlFor=input.id;label.append(title,output,input);
+    input.setAttribute('aria-label',title);
+    function sync(){params[index]=input.valueAsNumber;output.value=input.value;}
+    input.oninput=()=>{sync();draw();};
+    sync();find('.controls').append(label);
+    return {reset(){input.value=start;sync();}};
   });
-  draw();
+  find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());time=0;draw();};
+  find('.pause').onclick=()=>{paused=!paused;playback();};
+  if(mode===2){
+    canvas.onpointermove=canvas.onpointerdown=event=>{
+      const rect=canvas.getBoundingClientRect();
+      const side=Math.min(rect.width,rect.height)*.86;
+      const x=(event.clientX-rect.left-rect.width/2)/side+.09;
+      const y=(rect.height/2-event.clientY+rect.top)/side+.1;
+      const scale=Math.max(.35,Math.hypot(x,y));
+      gaze[0]=x/scale;gaze[1]=y/scale;draw();
+    };
+    canvas.onpointerleave=()=>{gaze.fill(0);draw();};
+  }
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule();}).observe(canvas);
+  new ResizeObserver(draw).observe(canvas);
+  document.addEventListener('visibilitychange',schedule);
+  playback();draw();
 }
-exhibits.forEach((scene,i)=>{
-  const button=document.createElement('button');
-  button.textContent=scene.short||scene.name;button.onclick=()=>select(i);
-  document.querySelector('.switches').append(button);
-});
-try{render=createRenderer(get('view'),draw);}catch(error){console.error(error);get('error').hidden=false;}
-get('pause').onclick=()=>{paused=!paused;setPlayback();};
-get('reset').onclick=()=>{values[mode]=exhibits[mode].controls.map(control=>control[4]);select(mode);};
-new ResizeObserver(draw).observe(get('view'));
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule();}).observe(get('view'));
-document.addEventListener('visibilitychange',schedule);
-select(0);setPlayback();
+scenes.forEach(mount);
