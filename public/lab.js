@@ -62,6 +62,15 @@ document.documentElement.addEventListener('pointerleave',release);
 window.addEventListener('blur',release);
 window.addEventListener('scroll',refreshPointer,{passive:true});
 
+const hints={
+  sonar:['Щелчок по дну — импульс.','Коснитесь дна, чтобы послать импульс.'],
+  highlight:['Тяните вершину для деформации, грань для вращения.','Тяните точку одним пальцем, чтобы изменить вершину. Тяните грань, чтобы вращать куб.'],
+  painting:['Двигайте курсором даже за пределами полотна, чтобы изменить направление взгляда.','Коснитесь страницы и проведите пальцем: глаз повернётся вслед за касанием.'],
+  outline:['Наведите на лампу для подсветки. Удерживайте и тяните, чтобы повернуть.','Прижмите палец к лампе для подсветки. Ведите в сторону для поворота.'],
+  lightning:['Зажмите сцену минимум на секунду и отпустите для цепного разряда.','Удерживайте палец на сцене минимум секунду. Отпустите для разряда.'],
+  welding:['Удерживайте кнопку и ведите сопло вдоль светлой трещины и её ветвей.','Прижмите палец к трещине и медленно проведите по обеим ветвям.']
+};
+
 function mount(scene,mode){
   const section=document.querySelector('#exhibit').content.firstElementChild.cloneNode(true);
   section.id=scene.id;
@@ -69,6 +78,11 @@ function mount(scene,mode){
   find('.project').textContent=scene.project;
   find('h2').textContent=scene.name;
   find('.description').textContent=scene.description;
+  const hint=find('.gesture-hint');
+  hint.id=scene.id+'-hint';
+  const coarse=matchMedia('(pointer: coarse)');
+  function showHint(){hint.textContent=hints[scene.id][coarse.matches?1:0];}
+  coarse.addEventListener('change',showHint);showHint();
   const notes=find('.tech-notes dl');
   for(const [title,explanation] of scene.notes){
     const item=document.createElement('div');
@@ -77,6 +91,7 @@ function mount(scene,mode){
     item.append(term,detail);notes.append(item);
   }
   const canvas=find('canvas');
+  canvas.setAttribute('aria-describedby',hint.id);
   canvas.setAttribute('aria-label',scene.name+' — интерактивное превью');
   document.querySelector('#lab').append(section);
   const marker=mode===1?document.createElement('span'):null;
@@ -113,15 +128,16 @@ function mount(scene,mode){
     schedule();
   }
   function schedule(){
-    if(!paused&&visible&&!document.hidden&&drawScene){
+    if(scene.id!=='outline'&&!paused&&visible&&!document.hidden&&drawScene){
       if(!frame)frame=requestAnimationFrame(tick);
     }else{cancelAnimationFrame(frame);frame=0;previous=0;}
   }
   function playback(){
+    find('.pause').hidden=scene.id==='outline';
     find('.pause').textContent=paused?'Продолжить':'Пауза';
     schedule();
   }
-  canvas.addEventListener('sceneinput',()=>{if(paused)draw();});
+  canvas.addEventListener('sceneinput',()=>{if(paused||scene.id==='outline')draw();});
   canvas.addEventListener('sceneactivate',()=>{if(mode>=3){paused=false;playback();}});
   if(scanner){
     const trigger=document.createElement('button');

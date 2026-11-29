@@ -15,12 +15,13 @@
 <template id="exhibit">
   <article>
     <div class="stage">
-      <div class="copy"><p class="project"></p><h2></h2><p class="description"></p></div>
+      <div class="copy"><p class="project"></p><h2></h2><p class="description"></p><p class="gesture-hint"></p></div>
       <div class="viewport"><canvas></canvas><p class="error" hidden>Для просмотра требуется WebGL.</p></div>
     </div>
     <div class="inspector">
       <div class="tools"><h3>Параметры</h3><div><button class="pause"></button><button class="reset">Сбросить</button></div></div>
       <div class="controls"></div>
+      <p class="scene-status"></p>
     </div>
     <details class="tech-notes">
       <summary>Что даёт шейдерное решение</summary>

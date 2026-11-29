@@ -72,3 +72,11 @@ footer{padding-block:1.5rem;border-top:1px solid var(--line);color:var(--soft)}
 
 .engineering p:not(.project){max-width:72ch;margin:.35rem 0 1.5rem}
 .engineering .project{color:var(--soft)}
+
+.gesture-hint{font-size:.94rem;color:var(--soft);margin:1rem 0 0}
+.scene-status{color:var(--accent);font-variant-numeric:tabular-nums;margin:.3rem 0 0}
+.scene-status:empty{display:none}
+#outline canvas,#lightning canvas,#welding canvas{touch-action:none;user-select:none}
+#outline canvas{cursor:grab}#outline canvas:active{cursor:grabbing}
+#lightning canvas{cursor:crosshair}
+@media(pointer:coarse){.tools button{min-height:44px}input[type=range]{min-height:32px}.gesture-hint{line-height:1.45}}
