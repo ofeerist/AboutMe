@@ -168,7 +168,7 @@ export function createRenderer(canvas, mode, invalidate){
     }};
   }
   if(typeof mode==='string'){
-    return workshopRenderer(canvas,gl,fragment=>mesh(quad,fragment,[-1,-1,1,-1,-1,1,1,1]),mode,invalidate);
+    return workshopRenderer(canvas,gl,fragment=>mesh(quad,fragment,[-1,-1,1,-1,-1,1,1,1]),mode,invalidate,program);
   }
   const coords=[];
   if(mode===0){
