@@ -67,10 +67,10 @@ void main(){
   gl_FragColor=vec4(mix(vec3(.08,.19,.19),vec3(.72,.88,.66),light)*(1.-.4*grooves),1.);
 }`;
 
-// ImageDistortionWithEye / c_OldOne. EyeOffset is added to the sampled UV.
+// The eye is painted directly on Pic6. Move its pupil inside the lantern.
 const portrait = `precision highp float;
 varying vec2 uv;
-uniform sampler2D painting, pupil, outline;
+uniform sampler2D painting, hauntedPainting;
 uniform vec2 viewport, gaze;
 uniform float time, level, amplitude, frequency, wobbleSpeed, lens, lensSpeed;
 uniform float eyeAlpha, pupilSize, outlineSize, travel, grain;
@@ -95,14 +95,14 @@ void main(){
   vec2 distorted=q-.5+length(v)*v*k;
   vec2 warped=.5+distorted/(1.+k*.5);
   vec2 coord=mix(q,warped,level);
-  vec3 base=texture2D(painting,clamp(coord,0.,1.)).rgb;
-  vec2 eye=coord+vec2(.09,.10)-.5;
-  vec4 rim=texture2D(outline,clamp(.5+eye/outlineSize,0.,1.));
-  vec4 iris=texture2D(pupil,clamp(.5+eye/pupilSize-gaze*travel,0.,1.));
-  vec4 decal=mix(rim,iris,iris.a);
-  vec3 patina=vec3(.212,.235,.173)*(noise(distorted*30.+time*.1)*.125+noise(distorted*15.+time*.05)*.25+noise(distorted*7.5+time*.025)*.5)*grain;
-  vec3 haunted=mix(base+patina,decal.rgb,decal.a*eyeAlpha);
-  gl_FragColor=vec4(mix(base,haunted,level),1.);
+  vec3 base=texture2D(painting,q).rgb;
+  vec2 eyeCenter=vec2(.523,.892);
+  vec2 eye=coord-eyeCenter;
+  float mask=1.-smoothstep(.45,1.,length(eye/(vec2(.067,.039)*outlineSize)));
+  vec2 pupilUV=coord+mask*(eye*(1./pupilSize-1.)-gaze*travel*.07);
+  vec3 haunted=texture2D(hauntedPainting,clamp(pupilUV,0.,1.)).rgb;
+  vec3 patina=vec3(.040,.302,0.)*(noise(distorted*50.+time*.1)*.125+noise(distorted*25.+time*.05)*.25+noise(distorted*12.5+time*.025)*.5)*grain;
+  gl_FragColor=vec4(mix(base,haunted+patina,level*eyeAlpha),1.);
 }`;
 
 export function createRenderer(canvas, mode, invalidate){
@@ -145,9 +145,9 @@ export function createRenderer(canvas, mode, invalidate){
   const overlay=mode===0?null:mesh(quad,mode===2?portrait:surface,[-1,-1,1,-1,-1,1,1,1]);
   if(mode===2){
     overlay.bind();
-    ['old-one.webp','Eye-Pupil.png','Eye-Outline.png'].forEach((url,index)=>{
+    ['lighthouse.webp','lighthouse-eye.webp'].forEach((url,index)=>{
       const texture=gl.createTexture(), image=new Image();
-      gl.uniform1i(overlay.uniforms[['painting','pupil','outline'][index]],index);
+      gl.uniform1i(overlay.uniforms[['painting','hauntedPainting'][index]],index);
       image.onload=()=>{
         gl.activeTexture(gl.TEXTURE0+index);
         gl.bindTexture(gl.TEXTURE_2D,texture);

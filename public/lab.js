@@ -14,14 +14,14 @@ const scenes=[
       ['Положение цели',-100,100,1,0],['Отступ указателя',.02,.25,.01,.05],
       ['Масштаб указателя',.5,4,.1,1.7],['Мин. масштаб вдали',.1,1,.05,.35]]
   },{
-    id:'painting',name:'The Old One',project:'Static Dread: The Lighthouse',
+    id:'painting',name:'Глаз маяка',project:'Static Dread: The Lighthouse',
     description:'Поднимите паранормальность и проведите курсором по полотну. Взгляд следует за вами сквозь искажения краски.',
-    controls:[['Паранормальность',0,100,1,70],['Видимость глаза',0,1,.01,.5],
-      ['Ход зрачка',0,.6,.01,.2],['Размер зрачка',.03,.25,.01,.1],
-      ['Размер контура',.05,.35,.01,.15],['Амплитуда волн',0,.25,.01,.1],
-      ['Частота волн',0,20,.1,10],['Скорость волн',0,2,.1,.3],
-      ['Сила линзы',0,1,.01,.4],['Скорость линзы',0,2,.1,.2],
-      ['Интенсивность шума',0,4,.1,2]]
+    controls:[['Паранормальность',0,100,1,70],['Проявление рисунка',0,1,.01,1],
+      ['Ход зрачка',0,.6,.01,.2],['Масштаб зрачка',.65,1.5,.01,1],
+      ['Область взгляда',.65,1.4,.01,1],['Амплитуда волн',0,.25,.01,.05],
+      ['Частота волн',0,20,.1,1],['Скорость волн',0,2,.1,.7],
+      ['Сила линзы',0,1,.01,.3],['Скорость линзы',0,2,.1,.4],
+      ['Интенсивность шума',0,4,.1,3]]
   }
 ];
 
@@ -76,8 +76,8 @@ function mount(scene,mode){
     canvas.onpointermove=canvas.onpointerdown=event=>{
       const rect=canvas.getBoundingClientRect();
       const side=Math.min(rect.width,rect.height)*.86;
-      const x=(event.clientX-rect.left-rect.width/2)/side+.09;
-      const y=(rect.height/2-event.clientY+rect.top)/side+.1;
+      const x=(event.clientX-rect.left-rect.width/2)/side-.023;
+      const y=(rect.height/2-event.clientY+rect.top)/side-.392;
       const scale=Math.max(.35,Math.hypot(x,y));
       gaze[0]=x/scale;gaze[1]=y/scale;draw();
     };
