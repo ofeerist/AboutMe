@@ -168,7 +168,7 @@ export function createRenderer(canvas, mode, invalidate){
     }};
   }
   if(typeof mode==='string'){
-    return workshopRenderer(canvas,gl,fragment=>mesh(quad,fragment,[-1,-1,1,-1,-1,1,1,1]),mode);
+    return workshopRenderer(canvas,gl,fragment=>mesh(quad,fragment,[-1,-1,1,-1,-1,1,1,1]),mode,invalidate);
   }
   const coords=[];
   if(mode===0){
@@ -204,7 +204,7 @@ export function createRenderer(canvas, mode, invalidate){
   }
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   return (params,time,gaze,radii)=>{
-    const ratio=Math.min(devicePixelRatio,2);
+    const ratio=Math.min(devicePixelRatio,mode===1?1:1.5,Math.sqrt(900000/(canvas.clientWidth*canvas.clientHeight)));
     const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT);

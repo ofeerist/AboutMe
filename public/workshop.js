@@ -1,17 +1,13 @@
 // Browser studies of the original HDRP passes, Shader Graph materials and weld compute kernels.
 export const workshopScenes=[
   {id:'outline',name:'Selection Outline',project:'Static Dread: The Lighthouse',
-    description:'Часть вращающегося вентиля скрыта за трубой. Меняйте толщину контура и видимость скрытой части.',
+    description:'Керосиновая лампа частично скрыта за удочкой. Меняйте толщину контура и видимость скрытой части.',
     controls:[['width','Толщина контура, px',1,12,1,4],['behind','За препятствием',0,1,.05,.35]],
-    notes:[['Два прохода','Первый проход записывает силуэт выбранного вентиля в текстуру. Второй ищет границу по соседним пикселям. Толщина задаётся в экранных пикселях и сохраняется при изменении размеров окна.'],['Видимость за препятствием','В игровом HDRP Custom Pass сравниваются глубина выбранного объекта и глубина камеры. В веб-сцене передний слой задан трубой. Один ползунок ослабляет только скрытый участок контура.']]},
+    notes:[['Два прохода','Первый проход записывает силуэт игровой лампы в текстуру. Второй ищет границу по соседним пикселям. Толщина задаётся в экранных пикселях и сохраняется при изменении размеров окна.'],['Видимость за препятствием','В игровом HDRP Custom Pass сравниваются глубина выбранного объекта и глубина камеры. В веб-сцене передний слой задан спрайтом удочки. Один ползунок ослабляет только скрытый участок контура.']]},
   {id:'lightning',name:'Разряд',project:'Static Dread: The Submarine',
-    description:'Дуга соединяет два электрода. Подберите силу шума и яркость ядра, чтобы увидеть, как меняется форма канала.',
+    description:'Разряд проходит между контактами игровой модели ShockTest. Подберите силу шума и яркость ядра, чтобы увидеть, как меняется форма канала.',
     controls:[['strength','Сила шума',0,.6,.01,.3],['glow','Свечение ядра',1,30,1,15]],
-    notes:[['Одна дуга, разные формы','Анимированный шум меняет поперечное смещение вдоль разряда. Смещение уменьшается у электродов, поэтому дуга сохраняет контакт при изменении формы.'],['Параметры материала','Начальные значения силы шума и свечения взяты из игрового материала Lightning. В браузере ореол рассчитывается по расстоянию до канала, без постобработки HDRP.']]},
-  {id:'drone-arm',name:'Рука дрона',project:'Static Dread: The Submarine',
-    description:'Ведите курсором внутри окна. Два звена тянутся к указателю, а электрическая дуга держится между шарнирами.',
-    controls:[['reach','Вылет руки',.6,1.2,.02,1],['strength','Шум разряда',0,.6,.01,.2]],
-    notes:[['Захват цели','DroneLauncher ограничивает положение IK-цели суммарной длиной звеньев. В плоской веб-сцене угол локтя вычисляется из длин двух сегментов, поэтому недостижимая цель вытягивает манипулятор до предела.'],['Материал руки','Здесь используется вариант LightningArm: у него более мелкий узор шума и усиленное ядро. Концы разряда рассчитываются из положения шарниров и следуют за движением руки.']]},
+    notes:[['Одна дуга, разные формы','Анимированный шум меняет поперечное смещение вдоль разряда. Вдоль полосы прокручивается градиентный шум. Поперечный профиль определяет прозрачность и свечение ядра.'],['Параметры материала','Начальные значения силы шума и свечения взяты из игрового материала Lightning. В браузере ореол рассчитывается по расстоянию до канала, без постобработки HDRP.']]},
   {id:'welding',name:'Сварной шов',project:'Static Dread: The Submarine',
     description:'Зажмите кнопку мыши или проведите пальцем вдоль трещины. След остывает, а наплавленный металл остаётся на пластине.',
     controls:[['brush','Радиус кисти',.015,.11,.005,.05],['cool','Остывание',.15,1.5,.05,.45]],
@@ -20,9 +16,9 @@ export const workshopScenes=[
 
 const common=`precision highp float;
 varying vec2 uv;
-uniform vec2 viewport,aim;
+uniform vec2 viewport,aim,lastAim;
 uniform float time,amount,extra,dt,pressed,init;
-uniform sampler2D state;
+uniform sampler2D state,art,detail;
 vec2 space(vec2 v){return (v-.5)*vec2(viewport.x/viewport.y,1.);}
 float line(vec2 p,vec2 a,vec2 b){vec2 e=b-a;return length(p-a-e*clamp(dot(p-a,e)/max(dot(e,e),.00001),0.,1.));}
 float coat(float d){return 1.-smoothstep(-.001,.002,d);}
@@ -33,83 +29,78 @@ return mix(vec3(.025,.045,.055),vec3(.12,.17,.18),light)+.018*rand(floor(p*480.)
 vec3 iron(float d){return mix(vec3(.12,.20,.20),vec3(.6,.67,.55),smoothstep(.0,.012,-d));}
 `;
 
-const mask=common+`void main(){
-  vec2 p=space(uv);float r=length(p),a=atan(p.y,p.x)+time*.32;
-  float rim=abs(r-.19)-.021;
-  float ribs=max(abs(sin(3.*a))*r-.013,r-.19);
-  float d=min(min(rim,ribs),r-.048);
-  gl_FragColor=vec4(coat(d),clamp(-d*45.,0.,1.),0.,1.);
-}`;
-const outline=common+`void main(){
-  vec2 p=space(uv);vec4 center=texture2D(state,uv);float outer=0.;
-  for(int i=0;i<16;i++){float a=float(i)*.3926991;
-    outer=max(outer,texture2D(state,uv+vec2(cos(a),sin(a))*amount/viewport).r);}
-  vec3 col=mix(wall(p),mix(vec3(.20,.095,.045),vec3(.7,.29,.09),center.g),center.r);
-  float pipe=abs(p.x+.08*p.y-.078);
-  col=mix(col,vec3(.07,.11,.12)+vec3(.21)*exp(-pow((pipe-.02)*58.,2.)),coat(pipe-.041));
-  float edge=max(0.,outer-center.r);
-  gl_FragColor=vec4(mix(col,vec3(.91,1.,.56),edge*mix(extra,1.,smoothstep(.04,.043,pipe))),1.);
-}`;
-
-const electricity=common+`
-vec3 arc(vec2 p,vec2 a,vec2 b,float strength,float glow,float tiling){
- vec2 e=b-a;float span=length(e);vec2 axis=e/max(span,.0001);
- vec2 rel=p-a;float x=dot(rel,axis)/max(span,.0001);
- float t=floor(time*30.);float phase=clamp(x,0.,1.);
- float wobble=(jitter(phase*tiling,t)+.35*jitter(phase*tiling*4.,t))*
-   strength*.32*sin(phase*3.14159);
- float d=length(vec2(max(max(-x,x-1.),0.)*span,dot(rel,vec2(-axis.y,axis.x))-wobble));
- return vec3(.08,.66,1.)*exp(-d*78.)*glow*.09+vec3(.85,.98,1.)*exp(-d*600.);
+const sprites=common+`
+vec4 sprite(sampler2D tex,vec2 q){
+ if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))return vec4(0.);
+ return texture2D(tex,q);
 }
+vec4 lantern(){return sprite(art,space(uv)/vec2(.432,.685)+.5);}
 `;
-const lightning=electricity+`void main(){
- vec2 p=space(uv);float span=min(.44,.36*viewport.x/viewport.y);
- vec2 a=vec2(-span,.07),b=vec2(span,-.05);vec3 col=wall(p);
- for(int i=0;i<2;i++){
-   vec2 tip=i==0?a:b;float side=i==0?-1.:1.;
-   vec2 local=p-tip;float stem=line(local,vec2(0.),vec2(side*.24,0.))-.023;
-   col=mix(col,iron(stem),coat(stem));
-   float fin=max(abs(local.y)-.055,abs(fract(local.x*49.)-.5)*.022-.007);
-   col=mix(col,vec3(.22,.28,.29),coat(fin)*step(.025,local.x*side)*step(local.x*side,.14));
+const mask=sprites+`void main(){gl_FragColor=vec4(lantern().a,0.,0.,1.);}`;
+const outline=sprites+`void main(){
+ vec2 p=space(uv);vec4 lamp=lantern();float outer=0.;
+ for(int i=0;i<16;i++){float a=float(i)*.3926991;
+   outer=max(outer,texture2D(state,uv+vec2(cos(a),sin(a))*amount/viewport).r);}
+ vec3 col=mix(wall(p),lamp.rgb,lamp.a);
+ vec4 rod=sprite(detail,(p-vec2(.12+.035*sin(time*.5),-.025))/vec2(.69,.85)+.5);
+ col=mix(col,rod.rgb,rod.a);
+ gl_FragColor=vec4(mix(col,vec3(.91,1.,.56),max(0.,outer-lamp.a)*mix(1.,extra,rod.a)),1.);
+}`;
+const lightning=sprites+`
+vec2 gradient(vec2 cell){
+ float phase=6.283185*rand(cell);
+ return vec2(cos(phase),sin(phase));
+}
+float gradientNoise(vec2 p){
+ vec2 i=floor(p),f=fract(p),t=f*f*f*(f*(f*6.-15.)+10.);
+ float a=dot(gradient(i),f),b=dot(gradient(i+vec2(1,0)),f-vec2(1,0));
+ float c=dot(gradient(i+vec2(0,1)),f-vec2(0,1)),d=dot(gradient(i+1.),f-1.);
+ return .5+mix(mix(a,b,t.x),mix(c,d,t.x),t.y);
+}
+void main(){
+ float w=min(1.18,viewport.x/viewport.y*.85);
+ vec2 dims=vec2(w,w*245./418.);
+ vec2 q=space(uv)/dims+.5;
+ vec4 head=sprite(art,q);vec3 col=mix(wall(space(uv)),head.rgb,head.a);
+ float along=(q.y-.09)/.82, across=(q.x-.055)/.21+.5;
+ if(along>=0.&&along<=1.&&across>-.5&&across<1.5){
+   float n=gradientNoise(vec2(along*10.+time*30.,across)*.4);
+   float channel=clamp(1.-2.*abs(across+n*amount-.5),0.,1.);
+   float intensity=pow(channel,extra);
+   vec3 hdr=vec3(.003,152.68846,766.99615)*intensity*intensity;
+   col+=1.-exp(-hdr*.10);
+   col+=vec3(.85,.88,1.)*intensity;
  }
- gl_FragColor=vec4(col+arc(p,a,b,amount,extra,10.),1.);
+ gl_FragColor=vec4(col,1.);
 }`;
-const arm=electricity+`void main(){
- vec2 p=space(uv);float aspect=viewport.x/viewport.y;
- vec2 root=vec2(-min(.42,aspect*.29),-.24);
- vec2 direction=space(aim)-root;float l1=.33*amount,l2=.29*amount;
- float dist=clamp(length(direction),abs(l1-l2)+.001,l1+l2-.001);
- vec2 u=length(direction)>.001?normalize(direction):vec2(1.,0.);
- vec2 tip=root+u*dist;float along=(l1*l1+dist*dist-l2*l2)/(2.*dist);
- vec2 elbow=root+u*along+vec2(-u.y,u.x)*sqrt(max(0.,l1*l1-along*along));
- vec3 col=wall(p);
- float bar=min(line(p,root,elbow)-.033,line(p,elbow,tip)-.026);
- col=mix(col,iron(bar),coat(bar));
- float pin=min(length(p-root)-.047,min(length(p-elbow)-.044,length(p-tip)-.026));
- col=mix(col,vec3(.3,.23,.14)+vec3(.56,.35,.09)*smoothstep(-.018,-.006,pin),coat(pin));
- gl_FragColor=vec4(col+arc(p,elbow,tip,extra,30.,5.),1.);
-}`;
-
 const weldStep=common+`void main(){
- float seam=.5+.065*sin(uv.x*13.)+.02*sin(uv.x*38.);
- float crack=(1.-smoothstep(.003,.012,abs(uv.y-seam)))*step(.09,uv.x)*step(uv.x,.91);
- vec4 s=init>.5?vec4(crack,0.,0.,1.):texture2D(state,uv);
- float deposit=(1.-smoothstep(amount*.5,amount,length(space(uv)-space(aim))))*dt*1.2*pressed;
- gl_FragColor=vec4(max(0.,s.r-1.5*deposit),min(1.,s.g+deposit),clamp(s.b+2.*deposit-extra*dt,0.,1.),1.);
+ if(init>.5){float crack=texture2D(detail,uv).r;gl_FragColor=vec4(crack,0.,0.,smoothstep(0.,.1,crack));return;}
+ vec4 s=texture2D(state,uv);
+ float deposit=(1.-smoothstep(amount*.5,amount,line(uv,lastAim,aim)))*dt*1.2*pressed;
+ gl_FragColor=vec4(max(0.,s.r-1.5*deposit),min(1.,s.g+deposit),clamp(s.b+2.*deposit-extra*dt,0.,1.),max(s.a,smoothstep(0.,.2,s.g+deposit)));
 }`;
 const weldDisplay=common+`void main(){
- vec2 p=space(uv);vec3 s=texture2D(state,uv).rgb;
- vec3 base=wall(p)+vec3(.08,.07,.055)+.018*sin(p.y*850.);
- vec2 bolts=abs(uv-.5)-vec2(.44,.41);float head=length(bolts);
- base=mix(base,iron(head-.015),coat(head-.015));
- base=mix(base,vec3(.015,.018,.017),s.r);
- base=mix(base,vec3(.42,.39,.32)+.075*sin(p.x*290.+p.y*40.),smoothstep(0.,.5,s.g));
- gl_FragColor=vec4(base+vec3(1.,.27,.035)*s.b*2.+vec3(.8,.72,.38)*pow(s.b,4.),1.);
+ vec4 s=texture2D(state,uv);
+ vec3 plate=texture2D(art,uv).rgb;
+ float grain=rand(floor(uv*245.));
+ float fill=clamp(s.g*(.65+grain)*2.,0.,1.);
+ float ridges=sin(uv.x*560.+uv.y*220.);
+ vec2 gradient=vec2(texture2D(state,uv+vec2(.002,0)).g-s.g,texture2D(state,uv+vec2(0,.002)).g-s.g);
+ vec3 n=normalize(vec3(-gradient*14.+vec2(ridges*s.g*.5),1.));
+ float spec=pow(max(0.,dot(n,normalize(vec3(-.4,.3,1.)))),22.);
+ vec3 bead=mix(vec3(0.,.0667,.0588),vec3(.003),fill)+spec*(.12+.45*fill);
+ float damage=clamp(s.r*(.55+grain)*1.6,0.,1.);
+ vec3 decal=bead+damage*vec3(.86,.91,.87);
+ float feather=clamp(uv.x*(1.-uv.x)*uv.y*(1.-uv.y)*24.,0.,1.);
+ vec3 col=mix(plate,decal,s.a*feather);
+ float heat=pow(s.b,3.)*2.;
+ col+=vec3(1.-exp(-1024.*heat),.13*(1.-exp(-12.*heat)),.018*heat)*s.a;
+ gl_FragColor=vec4(col,1.);
 }`;
 
-export function workshopRenderer(canvas,gl,makePass,id){
+export function workshopRenderer(canvas,gl,makePass,id,invalidate){
   const outlineMode=id==='outline',weld=id==='welding';
-  const display=makePass({outline,lightning,'drone-arm':arm,welding:weldDisplay}[id]);
+  const display=makePass({outline,lightning,welding:weldDisplay}[id]);
   const update=outlineMode?makePass(mask):weld?makePass(weldStep):null;
   const size=512;
   function target(){
@@ -122,18 +113,37 @@ export function workshopRenderer(canvas,gl,makePass,id){
     return {texture,buffer};
   }
   let front=update?target():null,back=weld?target():null,previous=-1,pressed=false;
-  const aim=[.64,.56];
+  const files={outline:['lamp.webp','rod.webp'],lightning:['prong.webp'],welding:['diesel-plate.webp','crack.png']}[id];
+  let loaded=0,maskAspect=0,lastStroke=-Infinity;
+  files.forEach((file,index)=>{
+    const unit=index+1,texture=gl.createTexture(),image=new Image();
+    for(const pass of [display,update]){
+      const loc=pass?.uniforms[index===0?'art':'detail'];
+      if(loc){pass.bind();gl.uniform1i(loc,unit);}
+    }
+    image.onload=()=>{
+      gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+      for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.activeTexture(gl.TEXTURE0);loaded++;invalidate();
+    };
+    image.src='materials/'+file;
+  });
+  const aim=[.64,.56],lastAim=aim.slice();
   function point(e){
     const box=canvas.getBoundingClientRect();
     aim[0]=(e.clientX-box.left)/box.width;aim[1]=1-(e.clientY-box.top)/box.height;
   }
-  if(id==='drone-arm'||weld){
+  if(weld){
     canvas.onpointermove=e=>{point(e);canvas.dispatchEvent(new Event('sceneinput'));};
-    canvas.onpointerdown=e=>{point(e);pressed=true;canvas.setPointerCapture(e.pointerId);canvas.dispatchEvent(new Event('sceneactivate'));};
+    canvas.onpointerdown=e=>{point(e);lastAim.splice(0,2,...aim);pressed=true;canvas.setPointerCapture(e.pointerId);canvas.dispatchEvent(new Event('sceneactivate'));};
     canvas.onlostpointercapture=()=>{pressed=false;};
   }
   function draw(params,time){
-    const ratio=Math.min(devicePixelRatio,2);
+    if(loaded!==files.length)return;
+    const ratio=Math.min(devicePixelRatio,1.5,Math.sqrt(800000/(canvas.clientWidth*canvas.clientHeight)));
     const w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     const reset=previous<0||time<previous;
@@ -145,16 +155,18 @@ export function workshopRenderer(canvas,gl,makePass,id){
       program.bind();const u=program.uniforms;
       if(u.viewport)gl.uniform2f(u.viewport,w,h);
       if(u.aim)gl.uniform2fv(u.aim,aim);
+      if(u.lastAim)gl.uniform2fv(u.lastAim,lastAim);
       const vals={time,dt,pressed:Number(pressed),init:Number(reset),
-        amount:params.width*ratio||params.brush||params.reach||params.strength||0,
+        amount:params.width*ratio||params.brush||params.strength||0,
         extra:params.behind??params.cool??params.glow??params.strength};
       for(const [key,v] of Object.entries(vals))if(u[key])gl.uniform1f(u[key],v);
       gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     }
-    if(weld&&(reset||dt>=1/45)){
-      pass(update,back,front.texture);[front,back]=[back,front];previous=time;
+    if(pressed)lastStroke=time;
+    if(weld&&(reset||(dt>=1/45&&time-lastStroke<1/params.cool+.2))){
+      pass(update,back,front.texture);[front,back]=[back,front];previous=time;lastAim[0]=aim[0];lastAim[1]=aim[1];
     }
-    if(outlineMode)pass(update,front,null);
+    if(outlineMode&&maskAspect!==w/h){pass(update,front,null);maskAspect=w/h;}
     pass(display,null,front?.texture);
   }
   draw.reset=()=>{previous=-1;aim[0]=.64;aim[1]=.56;};

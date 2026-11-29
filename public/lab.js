@@ -99,6 +99,7 @@ function mount(scene,mode){
     try{drawScene=createRenderer(canvas,mode>=3?scene.id:mode,draw);}
     catch(error){console.error(error);find('.error').hidden=false;}
   }
+  let lastBackground=0;
   function tick(now){
     frame=0;
     if(previous){
@@ -106,7 +107,10 @@ function mount(scene,mode){
       time+=seconds;
       scanner?.advance(seconds,params.speed);
     }
-    previous=now;draw();schedule();
+    previous=now;
+    // The chart is a background layer; pointer and vertex feedback run independently.
+    if(mode!==1||now-lastBackground>=33){draw();lastBackground=now;}
+    schedule();
   }
   function schedule(){
     if(!paused&&visible&&!document.hidden&&drawScene){
@@ -158,7 +162,7 @@ function mount(scene,mode){
   find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());scanner?.reset();cube?.reset();drawScene?.reset?.();time=0;previous=0;draw();};
   find('.pause').onclick=()=>{paused=!paused;playback();};
   function aim(){
-    if(!visible||mode===0)return;
+    if(!visible||(mode!==1&&mode!==2))return;
     const rect=canvas.getBoundingClientRect();
     if(marker){
       marker.hidden=!pointer.active;
