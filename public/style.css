@@ -55,6 +55,5 @@ footer{padding-block:1.5rem;border-top:1px solid var(--line);color:var(--soft)}
 .tech-notes dt{font-size:1.05rem;font-weight:600;margin-bottom:.45rem}
 .tech-notes dd{max-width:54ch;line-height:1.6}
 .sonar-contact{position:absolute;transform:translate(-50%,-50%);width:clamp(32px,4vw,54px);aspect-ratio:1;display:grid;place-items:center;pointer-events:none;filter:drop-shadow(0 1px 3px #031010)}
-.sonar-contact::before{content:"";position:absolute;inset:0;background:currentColor;mask:url(SolarSuitHighlightCorners.png) center/contain no-repeat}
+.sonar-contact::before{opacity:var(--reveal,0);content:"";position:absolute;inset:0;background:currentColor;mask:url(SolarSuitHighlightCorners.png) center/contain no-repeat}
 .sonar-contact img{width:64%;height:52%;object-fit:contain}
-@media(max-width:520px){#sonar .tools{align-items:flex-start}#sonar .tools>div{display:flex;justify-content:flex-end;gap:.35rem;flex-wrap:wrap}#sonar .tools button{margin:0}}

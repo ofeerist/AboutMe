@@ -6,7 +6,8 @@ attribute vec2 position;
 uniform vec2 viewport;
 uniform vec3 sources[2];
 uniform vec2 waveA[10],waveB[10];
-uniform float time, density, ringWidth, speed, pixelRatio, baseDensity;
+uniform float scanRadii[10];
+uniform float density, ringWidth, pixelRatio, baseDensity;
 uniform float boost, visibility, colorDistance, forceWidth, variation;
 varying vec3 tint;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.5453);}
@@ -21,13 +22,15 @@ void main(){
   vec3 world=vec3(p.x,h*.42,p.y)*95.;
   float dist=length(world);
   float cameraDistance=distance(world,vec3(0.,18.,-48.));
-  // Sonar.unity allows a ping every five seconds, out to 500 world units.
-  float period=5.*speed;
-  float radius=mod(time*speed+55.,period);
   float gap=500.;
+  float scanDisplacement=0.;
   for(int i=0;i<10;i++){
-    float r=radius+float(i)*period;
-    if(r<=500.)gap=min(gap,abs(dist-r));
+    float r=scanRadii[i];
+    if(r<0.)continue;
+    float offset=dist-r;
+    gap=min(gap,abs(offset));
+    float envelope=1.-smoothstep(0.,ringWidth,abs(offset));
+    scanDisplacement+=envelope*cos(3.14159*offset/ringWidth);
   }
   float pulse=1.-smoothstep(0.,ringWidth,gap);
   float discovery=.8*(1.-smoothstep(10.,105.,dist));
@@ -43,14 +46,18 @@ void main(){
   for(int i=0;i<10;i++){
     vec2 radii=vec2(waveA[i].x,waveB[i].x);
     vec2 amplitude=vec2(waveA[i].y,waveB[i].y);
-    vec2 delta=abs(range-radii);
-    vec2 front=1.-smoothstep(vec2(0.),vec2(2.75),delta);
-    echo=max(echo,front*amplitude);
+    vec2 offset=range-radii;
+    vec2 packet=1.-smoothstep(vec2(0.),vec2(4.),abs(offset));
+    echo+=packet*amplitude*cos(offset*1.25);
   }
-  float signal=max(echo.x,echo.y);
+  // Add signed heights before deriving brightness so opposite phases cancel.
+  float field=.65*scanDisplacement+echo.x+echo.y;
+  float signal=abs(field);
+  h+=.042*clamp(field,-2.,2.);
   probability+=signal*2.5;
-  vec3 echoColor=(echo.x*vec3(.30,1.,.80)+echo.y*vec3(.22,.76,1.))/max(.001,echo.x+echo.y);
-  color=mix(color,echoColor,smoothstep(.01,.45,signal));
+  vec2 weights=abs(echo);
+  vec3 echoColor=(weights.x*vec3(.30,1.,.80)+weights.y*vec3(.22,.76,1.))/max(.001,weights.x+weights.y);
+  color=mix(color,echoColor,smoothstep(.01,.45,abs(echo.x+echo.y))*min(1.,signal*2.));
   float alpha=visibility*(1.-hash(p.yx)*variation)*(1.+pulse*3.)*(1.+discovery*1.45);
   tint=color*clamp(alpha+signal,0.,1.);
   float aspect=viewport.x/viewport.y;
@@ -192,7 +199,7 @@ export function createRenderer(canvas, mode, invalidate){
     });
   }
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  return (params,time,gaze)=>{
+  return (params,time,gaze,radii)=>{
     const ratio=Math.min(devicePixelRatio,2);
     const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -200,7 +207,7 @@ export function createRenderer(canvas, mode, invalidate){
     if(mode===0){
       bed.bind();const u=bed.uniforms;
       gl.uniform2f(u.viewport,w,h);gl.uniform1f(u.pixelRatio,ratio);
-      gl.uniform1f(u.time,time);
+      gl.uniform1fv(u['scanRadii[0]'],radii);
       contacts.forEach(({phase,envelope},source)=>{
         const elapsed=time+phase;
         const beat=Math.floor(elapsed*2);
@@ -212,7 +219,7 @@ export function createRenderer(canvas, mode, invalidate){
         }
         gl.uniform2fv(u[source===0?'waveA[0]':'waveB[0]'],waves[source]);
       });
-      const values={speed:params.speed,ringWidth:params.ringWidth,density:params.density,
+      const values={ringWidth:params.ringWidth,density:params.density,
         baseDensity:.101,boost:4,visibility:3.18,colorDistance:75.39,forceWidth:.32,variation:1};
       for(const [name,value] of Object.entries(values))gl.uniform1f(u[name],value);
       gl.drawArrays(gl.POINTS,0,coords.length/2);

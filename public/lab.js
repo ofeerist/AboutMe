@@ -1,15 +1,15 @@
 import {createRenderer} from './renderer.js';
 
-import {mountContacts,encounterAudio} from './contacts.js';
+import {mountContacts,updateScanRadii} from './contacts.js';
 
 const scenes=[
   {
     id:'sonar', name:'SonarShader', project:'Static Dread: The Submarine',
-    description:'Зелёная рамка отмечает дружественный катер, голубая — научное судно. Включите звук: гул двигателя и сигнал научного сонара расходятся по дну от своих источников.',
+    description:'Следите за оранжевым импульсом: когда он достигает катера, вспыхивает зелёная рамка, у научного судна — голубая. Мелкая рябь от кораблей слегка приподнимает точки дна.',
     notes:[
       ['Волна огибает рельеф','Плоское кольцо поверх картинки сохранило бы форму круга даже на склоне. Здесь шейдер для каждой вершины сравнивает её трёхмерное расстояние до источника с радиусом волны. Один фронт пересекает склон и впадину на разной высоте: по отклику можно читать форму дна.'],
-      ['Два контакта на одной сетке','Игровая логика задаёт источник, возраст и амплитуду сигнала. GPU подсвечивает уже существующие точки дна для обоих энкаунтеров в одном вызове отрисовки рельефа. Не приходится создавать отдельное кольцо из объектов для каждого удара. На пересечении волн видны вклады обоих источников.'],
-      ['Звук и изображение совпадают','В веб-демо у каждой записи есть огибающая громкости с шагом в полсекунды. Она управляет яркостью и плотностью точек на фронте. У двигателя получается почти непрерывная рябь, у научного сонара — отдельные сильные всплески. С выключенным звуком ритм всё ещё различим.']
+      ['Два контакта на одной сетке','Игровая логика задаёт источник, возраст и амплитуду сигнала. GPU подсвечивает уже существующие точки дна для обоих энкаунтеров в одном вызове отрисовки рельефа. Не приходится создавать отдельное кольцо из объектов для каждого удара. В каждой точке складываются смещения от сканера и обоих кораблей. Встреча двух гребней даёт более высокий подъём, а впадина ослабляет встречный гребень.'],
+      ['Ритм источника виден на дне','В веб-демо у каждой записи есть огибающая громкости с шагом в полсекунды. Она управляет яркостью и плотностью точек на фронте. У двигателя получается почти непрерывная рябь, у научного сонара — отдельные сильные всплески. Ритм каждого источника читается по высоте гребней.']
     ],
     controls:[['speed','Скорость импульса',1,80,1,30],['ringWidth','Ширина кольца',.5,40,.5,20],
       ['density','Плотность точек',0,1,.001,.527]]
@@ -86,17 +86,15 @@ function mount(scene,mode){
   const gaze=[0,0];
   let time=0,drawScene,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let visible=false,previous=0,frame=0;
-  let syncAudio;
-  if(mode===0){
-    mountContacts(find('.viewport'));
-    const audio=document.createElement('button');
-    audio.textContent='Включить звук';
-    audio.setAttribute('aria-pressed','false');
-    find('.tools button').before(audio);
-    syncAudio=encounterAudio(audio,()=>time,()=>visible&&!paused&&!document.hidden&&!!drawScene,
-      ()=>{paused=false;playback();});
+  const highlightContacts=mode===0?mountContacts(find('.viewport')):null;
+  const radii=mode===0?new Float32Array(10):null;
+  function draw(){
+    if(highlightContacts){
+      updateScanRadii(radii,time,params.speed);
+      highlightContacts(radii,params.ringWidth);
+    }
+    drawScene?.(params,time,gaze,radii);
   }
-  function draw(){drawScene?.(params,time,gaze);}
   try{drawScene=createRenderer(canvas,mode,draw);}catch(error){
     console.error(error);
     find('.error').hidden=false;
@@ -107,7 +105,6 @@ function mount(scene,mode){
     previous=now;draw();schedule();
   }
   function schedule(){
-    syncAudio?.();
     if(!paused&&visible&&!document.hidden&&drawScene){
       if(!frame)frame=requestAnimationFrame(tick);
     }else{cancelAnimationFrame(frame);frame=0;previous=0;}
@@ -132,7 +129,7 @@ function mount(scene,mode){
     sync();find('.controls').append(label);
     return {reset(){input.value=start;sync();}};
   });
-  find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());if(mode===0&&syncAudio){const wasPaused=paused;paused=true;syncAudio();paused=wasPaused;}time=0;previous=0;draw();syncAudio?.();};
+  find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());time=0;previous=0;draw();};
   find('.pause').onclick=()=>{paused=!paused;playback();};
   function aim(){
     if(!visible||mode===0)return;

@@ -1,6 +1,6 @@
 // Half-second RMS envelopes of the two looping, four-second game recordings.
 export const contacts=[
-  {id:'patrol',title:'Дружественный катер',x:-.47,z:.12,color:'#55ff34',
+  {id:'patrol',title:'Дружественный катер',x:-.20,z:.13,color:'#55ff34',
     phase:0,envelope:[.865,1,.956,.958,.84,.916,.93,.942]},
   {id:'research',title:'Научное судно',x:.43,z:-.22,color:'#00c1ff',
     phase:1.25,envelope:[.065,.217,.993,.371,.065,.123,1,.358]}
@@ -36,45 +36,22 @@ export function mountContacts(viewport){
       icons[i].style.top=(.5-(.30*x+.37*z+.98*h-.25)*zoom/2)*100+'%';
     });
   }).observe(viewport);
+  const distances=contacts.map((_,i)=>Math.hypot(...origins.slice(i*3,i*3+3)));
+  return (radii,width)=>{
+    distances.forEach((distance,i)=>{
+      let gap=Infinity;
+      for(const r of radii)if(r>=0)gap=Math.min(gap,Math.abs(distance-r));
+      const t=Math.min(1,gap/width);
+      icons[i].style.setProperty('--reveal',1-t*t*(3-2*t));
+    });
+  };
 }
 
-export function encounterAudio(button,clock,isRunning,onEnable){
-  let ctx,buffers,loading,enabled=false,sources=[];
-  function stop(){for(const node of sources){node.stop();node.disconnect();}sources=[];}
-  function sync(){
-    if(!enabled||!buffers||!isRunning()){stop();return;}
-    if(sources.length)return;
-    sources=buffers.map((buffer,i)=>{
-      const node=ctx.createBufferSource();
-      node.buffer=buffer;node.loop=true;
-      const pan=ctx.createStereoPanner();
-      pan.pan.value=i===0?-.52:.52;
-      const gain=ctx.createGain();gain.gain.value=.34;
-      node.connect(pan).connect(gain).connect(ctx.destination);
-      node.start(0,(clock()+contacts[i].phase)%buffer.duration);
-      node.onended=()=>{pan.disconnect();gain.disconnect();};
-      return node;
-    });
+export function updateScanRadii(radii,time,speed){
+  const spacing=5*speed;
+  const first=(time*speed+55)%spacing;
+  for(let i=0;i<radii.length;i++){
+    const radius=first+i*spacing;
+    radii[i]=radius<=500?radius:-1;
   }
-  button.onclick=async()=>{
-    if(enabled){
-      enabled=false;sync();button.textContent='Включить звук';button.setAttribute('aria-pressed','false');return;
-    }
-    button.disabled=true;
-    try{
-      ctx??=new AudioContext();
-      await ctx.resume();
-      loading??=Promise.all(contacts.map(async contact=>{
-        const response=await fetch('contacts/'+contact.id+'.ogg');
-        if(!response.ok)throw Error(response.statusText);
-        return ctx.decodeAudioData(await response.arrayBuffer());
-      }));
-      buffers=await loading;
-      enabled=true;button.textContent='Выключить звук';button.setAttribute('aria-pressed','true');
-      onEnable();sync();
-    }catch{
-      loading=null;enabled=false;stop();button.textContent='Повторить загрузку звука';
-    }finally{button.disabled=false;}
-  };
-  return sync;
 }
