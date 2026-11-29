@@ -71,3 +71,11 @@ footer{padding-block:1.5rem;border-top:1px solid var(--line);color:var(--soft)}
 
 .gesture-hint{font-size:.94rem;color:var(--soft);margin:1rem 0 0}
 @media(pointer:coarse){.tools button{min-height:44px}input[type=range]{min-height:32px}.gesture-hint{line-height:1.45}}
+
+.bio{max-width:46ch}
+.credits{max-width:72ch}
+.credits section+section{border-top:1px solid var(--line);margin-top:1.5rem;padding-top:1.5rem}
+.credits .role{font:.84rem/1.5 monospace;color:#c7ed94;margin:0 0 .25rem}
+.credits p{margin:.5rem 0}
+.credits a{display:inline-block;margin:.3rem 1.3rem 0 0;text-decoration:underline;text-underline-offset:.22em}
+footer{flex-wrap:wrap}

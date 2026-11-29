@@ -10,7 +10,7 @@
 </head>
 <body>
 <header><a class="brand" href="#top"><b aria-hidden="true">◈</b> ofeerist<span>.dev</span></a><nav><a href="#lab">Шейдеры</a><a href="#experience">Опыт</a><a href="#education">Образование</a></nav></header>
-<main id="top"><section class="intro"><div><p class="tag">UNITY / GAME DEVELOPMENT</p><h1>Артем Горбачев<span>.</span></h1></div><p class="bio">Lead Developer в геймдеве.<br>Создаю игры и шейдеры на Unity.</p></section>
+<main id="top"><section class="intro"><div><p class="tag">UNITY / GAME DEVELOPMENT</p><h1>Артем Горбачев<span>.</span></h1></div><p class="bio">Я Unity-разработчик. В Static Dread я работал над тем, как игрок видит мир: через экран сонара подлодки и через картины на стенах маяка. Занимаюсь и тем, что остаётся за кадром, — от логики интерфейсов до сетевой синхронизации.</p></section>
 <section id="lab" aria-label="Интерактивные шейдеры">
 <template id="exhibit">
   <article>
@@ -29,10 +29,38 @@
   </article>
 </template>
 </section>
-<section id="experience" class="detail"><h2>Опыт</h2><dl><div><dt>Static Dread: The Submarine</dt><dd>Lead Developer</dd></div><div><dt>Survivors</dt><dd>Lead Developer</dd></div><div><dt>Static Dread: The Lighthouse</dt><dd>Developer</dd></div></dl></section>
+<section id="experience" class="detail">
+  <h2>Опыт</h2>
+  <div class="credits">
+    <section>
+      <p class="role">Lead Developer</p>
+      <h3>Static Dread: The Submarine</h3>
+      <p>Вёл разработку игры о подводной лодке. Один из моих инструментов для рассказа об окружающем мире — сонар. По ряби на рельефе игрок замечает движение за бортом, а активным импульсом уточняет, где находится корабль. Этот момент можно попробовать прямо здесь.</p>
+      <a href="https://store.steampowered.com/app/4042160/">Игра в Steam</a> <a href="#sonar">Запустить сонар</a>
+    </section>
+    <section>
+      <p class="role">Lead Developer</p>
+      <h3>To Be Announced</h3>
+      <p>Работаю с симуляцией больших групп противников. Для поиска целей переиспользую пространственный индекс, для отправки состояния клиентам — сетевые буферы. Подготовку позиций и значков для отрисовки орды вынес в задачу Burst.</p>
+      <a href="#engineering">Подробнее об оптимизации</a> <a href="#highlight">Попробовать Highlight</a>
+    </section>
+    <section>
+      <p class="role">Developer</p>
+      <h3>Static Dread: The Lighthouse</h3>
+      <p>Работал над шейдером картин на маяке. У каждой картины есть обычное и изменённое состояние. Материал связывает переход между ними с уровнем паранормальности. В демо можно медленно провести ползунок и поймать момент, когда в фонаре появляется глаз.</p>
+      <a href="https://store.steampowered.com/app/3298940/">Игра в Steam</a> <a href="#painting">Рассмотреть картину</a>
+    </section>
+    <section>
+      <p class="role">Developer</p>
+      <h3>Drake Frontier</h3>
+      <p>Занимался программированием логики пользовательского интерфейса в изометрической ролевой игре студии Solarsuit Games.</p>
+      <a href="https://store.steampowered.com/app/1735880/">Игра в Steam</a>
+    </section>
+  </div>
+</section>
 <section id="engineering" class="detail engineering">
   <h2>Инженерные решения</h2>
-  <div><p class="project">Survivors</p>
+  <div><p class="project">To Be Announced</p>
     <h3>Одна пространственная сетка для боевых запросов</h3>
     <p>При расчёте электрического урона и поиске врагов в радиусе симуляция проверяет актуальность сетки. Если она уже построена, оба запроса используют один индекс позиций. Это убирает повторную сборку сетки на тех же данных.</p>
     <h3>Повторное использование сетевых буферов</h3>
@@ -42,5 +70,5 @@
   </div>
 </section>
 <section id="education" class="detail"><h2>Образование</h2><div><h3>Казахстанско-Британский технический университет</h3><p>Информационные системы</p></div></section></main>
-<footer><span>Артем Горбачев</span><a href="https://github.com/ofeerist">GitHub / ofeerist</a></footer>
+<footer><span>Артем Горбачев</span><a href="https://solarsuit.games/">Solarsuit Games</a><a href="https://github.com/ofeerist">GitHub / ofeerist</a></footer>
 <script type="module" src="lab.js"></script></body></html>
