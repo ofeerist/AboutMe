@@ -1,4 +1,3 @@
-import {weldingRenderer} from './workshop.js';
 import {contacts,origins} from './contacts.js';
 
 // TerrainScanner's distance pulse and density mask on an orthographic seabed.
@@ -167,9 +166,7 @@ export function createRenderer(canvas, mode, invalidate){
       gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
     }};
   }
-  if(typeof mode==='string'){
-    return weldingRenderer(canvas,gl,fragment=>mesh(quad,fragment,[-1,-1,1,-1,-1,1,1,1]),invalidate);
-  }
+
   const coords=[];
   if(mode===0){
     for(let row=0;row<=190;row++)for(let col=0;col<=225;col++)

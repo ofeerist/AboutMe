@@ -1,4 +1,3 @@
-import {weldingScene} from './workshop.js';
 import {createRenderer} from './renderer.js';
 
 import {mountCube} from './cube.js';
@@ -35,7 +34,7 @@ const scenes=[
       ['Линза, волны и маска в одном проходе','В веб-версии фрагментный шейдер совмещает деформацию, смешивание рисунков и маску проёма. Для каждого эффекта не нужна отдельная полноэкранная копия изображения. Рама остаётся устойчивой даже на максимуме линзы, поэтому движение воспринимается как свойство полотна.']
     ],
     controls:[['level','Паранормальность',0,100,1,70],['lens','Сила искажения',0,1,.01,.3]]
-  }, weldingScene
+  }
 ];
 
 const pointer={x:0,y:0,active:false};
@@ -66,7 +65,6 @@ const hints={
   sonar:['Щелчок по дну — импульс.','Коснитесь дна, чтобы послать импульс.'],
   highlight:['Тяните вершину для деформации, грань для вращения.','Тяните точку одним пальцем, чтобы изменить вершину. Тяните грань, чтобы вращать куб.'],
   painting:['Двигайте курсором даже за пределами полотна, чтобы изменить направление взгляда.','Коснитесь страницы и проведите пальцем: глаз повернётся вслед за касанием.'],
-  welding:['Удерживайте кнопку мыши и ведите курсор вдоль светлой трещины и её ветвей.','Прижмите палец к трещине и медленно проведите по обеим ветвям.']
 };
 
 function mount(scene,mode){
@@ -109,7 +107,7 @@ function mount(scene,mode){
   function initialize(){
     if(initialized)return;
     initialized=true;
-    try{drawScene=createRenderer(canvas,mode>=3?scene.id:mode,draw);}
+    try{drawScene=createRenderer(canvas,mode,draw);}
     catch(error){console.error(error);find('.error').hidden=false;}
   }
   let lastBackground=0;
@@ -134,7 +132,6 @@ function mount(scene,mode){
     find('.pause').textContent=paused?'Продолжить':'Пауза';
     schedule();
   }
-  canvas.addEventListener('sceneactivate',()=>{if(mode>=3){paused=false;playback();}});
   if(scanner){
     const trigger=document.createElement('button');
     trigger.className='scan-trigger';
