@@ -45,41 +45,69 @@ void main(){
 const dots = `precision mediump float;varying vec3 tint;
 void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(tint,1.-smoothstep(.3,.5,d));}`;
 const quad = 'attribute vec2 position;varying vec2 uv;void main(){uv=position*.5+.5;gl_Position=vec4(position,0.,1.);}';
+// LastPortRenderer settings and the upgrade pickup's HUD colour.
 const surface = `precision highp float;
 varying vec2 uv;
-uniform float edgeInset, arrowSize, minScale;
-uniform vec2 viewport;
+uniform sampler2D corners,arrow;
+uniform vec2 viewport,distanceRange;
+uniform float time,edgeInset,arrowSize,minScale,vertical,rotation;
 uniform vec3 params;
-uniform float time,mode;
-float box(vec2 p,vec2 halfSize){return max(abs(p.x)-halfSize.x,abs(p.y)-halfSize.y);}
+
+vec3 water(vec2 p){
+  vec2 texel=floor(p*240.)/240.;
+  float wave=sin(texel.y*94.+sin(texel.x*12.+time*.5)*2.+time)
+            +sin(texel.x*17.+texel.y*65.-time*.7);
+  return mix(vec3(.028,.087,.109),vec3(.085,.205,.216),smoothstep(.5,1.95,wave));
+}
+
+// Orthographic six-sided crystal with a faceted cap and tapering foot.
+vec3 mineral(vec2 p,float angle,vec3 sea){
+  float width=1.-max(0.,(p.y-.35)/.65)-max(0.,(-.42-p.y)/.58);
+  if(width<=0.)return sea;
+  float front=100.,back=-100.,face=0.;
+  for(int i=0;i<6;i++){
+    float a=angle+float(i)*1.04719755;
+    vec2 n=vec2(cos(a),sin(a));
+    float z=(width*.77-n.x*p.x)/(abs(n.y)<.0001?.0001:n.y);
+    if(n.y>0.&&z<front){front=z;face=a;}
+    if(n.y<0.)back=max(back,z);
+  }
+  if(back>front)return sea;
+  float light=.08+.62*max(0.,cos(face-2.4))+.24*step(.35,p.y);
+  light*=mix(.52,1.,smoothstep(-1.,-.38,p.y));
+  return vec3(.015,.12,.24)+vec3(.12,1.8,3.2)*light/(1.+light);
+}
 void main(){
   float aspect=viewport.x/viewport.y;
-  vec2 p=(uv-.5)*vec2(aspect,1.);
-  // HighlightPass: four distance-scaled corner markers or a directional edge marker.
-  float distanceScale=mix(minScale,1.,1.-smoothstep(50.,200.,params.y));
-  vec2 center=vec2(params.z*.01*aspect*.65,.06);
-  vec2 local=p-center;
-  float radius=.14*distanceScale;
-  vec3 ink=vec3(.85,1.,.45);
-  if(abs(center.x)>aspect*.5){
-    vec2 a=p-vec2(sign(center.x)*(aspect*(.5-edgeInset)),center.y);
-    a/=arrowSize;
-    float shape=abs(a.y)+sign(center.x)*a.x;
-    if(shape>.016||sign(center.x)*a.x<-.012)discard;
-    gl_FragColor=vec4(ink,distanceScale);return;
+  vec2 ndc=uv*2.-1.;
+  vec2 point=(uv-.5)*vec2(aspect,1.);
+  vec2 target=vec2(params.z,vertical)*.01;
+  vec2 center=target*vec2(aspect,1.)*.5;
+  vec2 local=point-center;
+  float size=.16*sqrt(65./params.y);
+  vec2 extent=size*vec2(.56,1.);
+  vec3 background=water(point);
+  background*=1.-.42*exp(-length((local+vec2(0.,size*.96))/vec2(size*.65,.024)));
+  vec3 scene=mineral(local/extent,time*.75+.25,background);
+  float factor=mix(1.,minScale,smoothstep(distanceRange.x,distanceRange.y,params.y));
+  vec4 icon=vec4(0.);
+  if(max(abs(target.x),abs(target.y))<=1.){
+    vec2 quadrant=step(vec2(0.),local);
+    vec2 corner=clamp(center+sign(local)*extent,-.5*vec2(aspect,1.),.5*vec2(aspect,1.));
+    vec2 sprite=(point-corner)/(params.x*factor)+.5;
+    if(all(greaterThanEqual(sprite,vec2(0.)))&&all(lessThanEqual(sprite,vec2(1.))))
+      icon=texture2D(corners,(quadrant+sprite)*.5);
+  }else{
+    vec2 edge=target/max(abs(target.x),abs(target.y))*(1.-edgeInset);
+    vec2 offset=(ndc-edge)*.5*vec2(aspect,1.);
+    float angle=atan(target.y,target.x*aspect)+radians(rotation);
+    float c=cos(angle),s=sin(angle);
+    vec2 sprite=vec2(c*offset.x+s*offset.y,-s*offset.x+c*offset.y)/(arrowSize*min(aspect,1.))+.5;
+    if(all(greaterThanEqual(sprite,vec2(0.)))&&all(lessThanEqual(sprite,vec2(1.))))
+      icon=texture2D(arrow,sprite);
+    icon.a*=factor;
   }
-  float body=length(local/vec2(.8,1.));
-  vec2 frame=abs(local)-vec2(radius*.8,radius)-.012;
-  float arm=params.x*.005*distanceScale;
-  float line=min(box(frame+vec2(arm*.5,0.),vec2(arm*.5,.0025)),
-                 box(frame+vec2(0.,arm*.5),vec2(.0025,arm*.5)));
-  if(line<0.){gl_FragColor=vec4(ink,1.);return;}
-  if(body>radius)discard;
-  vec2 n=local/vec2(.8,1.)/radius;
-  float z=sqrt(max(0.,1.-dot(n,n)));
-  float light=max(0.,dot(vec3(n,z),normalize(vec3(-.6,.8,.5))));
-  float grooves=step(.88,abs(sin((n.y+.1*n.x)*17.)));
-  gl_FragColor=vec4(mix(vec3(.08,.19,.19),vec3(.72,.88,.66),light)*(1.-.4*grooves),1.);
+  gl_FragColor=vec4(mix(scene,icon.rgb*vec3(.15,.85,1.),icon.a),1.);
 }`;
 
 // The eye is painted directly on Pic6. Move its pupil inside the lantern.
@@ -152,17 +180,19 @@ export function createRenderer(canvas, mode, invalidate){
     }};
   }
   const coords=[];
-  if(mode!==2){
+  if(mode===0){
     for(let row=0;row<=190;row++)for(let col=0;col<=225;col++)
       coords.push(col/225*2.25-1.125,row/190*1.9-.95);
   }
-  const bed=mode===2?null:mesh(terrainVertex,dots,coords);
+  const bed=mode===0?mesh(terrainVertex,dots,coords):null;
   const overlay=mode===0?null:mesh(quad,mode===2?portrait:surface,[-1,-1,1,-1,-1,1,1,1]);
-  if(mode===2){
+  if(overlay){
     overlay.bind();
-    ['lighthouse.webp','lighthouse-eye.webp'].forEach((url,index)=>{
+    const urls=mode===1?['SolarSuitHighlightCorners.png','SolarSuitHighlightArrow.png']:['lighthouse.webp','lighthouse-eye.webp'];
+    const samplers=mode===1?['corners','arrow']:['painting','hauntedPainting'];
+    urls.forEach((url,index)=>{
       const texture=gl.createTexture(), image=new Image();
-      gl.uniform1i(overlay.uniforms[['painting','hauntedPainting'][index]],index);
+      gl.uniform1i(overlay.uniforms[samplers[index]],index);
       image.onload=()=>{
         gl.activeTexture(gl.TEXTURE0+index);
         gl.bindTexture(gl.TEXTURE_2D,texture);
@@ -182,13 +212,12 @@ export function createRenderer(canvas, mode, invalidate){
     const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT);
-    if(mode!==2){
+    if(mode===0){
       bed.bind();const u=bed.uniforms;
       gl.uniform2f(u.viewport,w,h);gl.uniform1f(u.pixelRatio,ratio);
       gl.uniform1f(u.time,time);
-      const sonarParams=mode===0?params:[30,20,.3,.1,4,1,75,.32,1];
       const fields=['speed','ringWidth','density','baseDensity','boost','visibility','colorDistance','forceWidth','variation'];
-      fields.forEach((key,index)=>gl.uniform1f(u[key],sonarParams[index]));
+      fields.forEach((key,index)=>gl.uniform1f(u[key],params[index]));
       gl.drawArrays(gl.POINTS,0,coords.length/2);
     }
     if(mode!==0){
@@ -196,6 +225,8 @@ export function createRenderer(canvas, mode, invalidate){
       gl.uniform2f(u.viewport,w,h);
       if(mode===1){
         gl.uniform3fv(u.params,params.slice(0,3));
+        gl.uniform1f(u.time,time);gl.uniform1f(u.vertical,params[6]);
+        gl.uniform1f(u.rotation,params[7]);gl.uniform2f(u.distanceRange,params[8],params[9]);
         gl.uniform1f(u.edgeInset,params[3]);gl.uniform1f(u.arrowSize,params[4]);gl.uniform1f(u.minScale,params[5]);
       }else{
         gl.uniform1f(u.time,time);gl.uniform2fv(u.gaze,gaze);
