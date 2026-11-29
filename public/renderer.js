@@ -7,7 +7,7 @@ uniform vec2 viewport;
 uniform vec3 sources[2];
 uniform vec2 waveA[10],waveB[10];
 uniform float scanRadii[10];
-uniform float density, ringWidth, pixelRatio, baseDensity;
+uniform float lift, density, ringWidth, pixelRatio, baseDensity;
 uniform float boost, visibility, colorDistance, forceWidth, variation;
 varying vec3 tint;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.5453);}
@@ -53,7 +53,7 @@ void main(){
   // Add signed heights before deriving brightness so opposite phases cancel.
   float field=.65*scanDisplacement+echo.x+echo.y;
   float signal=abs(field);
-  h+=.0105*clamp(field,-2.,2.);
+  h+=.0105*lift*clamp(field,-2.,2.);
   probability+=signal*2.5;
   vec2 weights=abs(echo);
   vec3 echoColor=(weights.x*vec3(.30,1.,.80)+weights.y*vec3(.22,.76,1.))/max(.001,weights.x+weights.y);
@@ -208,18 +208,18 @@ export function createRenderer(canvas, mode, invalidate){
       bed.bind();const u=bed.uniforms;
       gl.uniform2f(u.viewport,w,h);gl.uniform1f(u.pixelRatio,ratio);
       gl.uniform1fv(u['scanRadii[0]'],radii);
-      contacts.forEach(({phase,envelope},source)=>{
+      contacts.forEach(({id,phase,envelope},source)=>{
         const elapsed=time+phase;
         const beat=Math.floor(elapsed*2);
         for(let i=0;i<10;i++){
           const radius=(elapsed-(beat-i)*.5)*10;
-          const strength=envelope[((beat-i)%8+8)%8];
+          const strength=envelope[((beat-i)%8+8)%8]*params[id]/100;
           waves[source][2*i]=radius;
           waves[source][2*i+1]=strength*(1-(radius/50)**3);
         }
         gl.uniform2fv(u[source===0?'waveA[0]':'waveB[0]'],waves[source]);
       });
-      const values={ringWidth:params.ringWidth,density:params.density,
+      const values={lift:params.lift,ringWidth:params.ringWidth,density:params.density,
         baseDensity:.101,boost:4,visibility:3.18,colorDistance:75.39,forceWidth:.32,variation:1};
       for(const [name,value] of Object.entries(values))gl.uniform1f(u[name],value);
       gl.drawArrays(gl.POINTS,0,coords.length/2);

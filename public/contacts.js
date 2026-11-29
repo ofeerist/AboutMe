@@ -39,7 +39,7 @@ export function mountContacts(viewport){
   }).observe(viewport);
   const distances=contacts.map((_,i)=>Math.hypot(...origins.slice(i*3,i*3+3)));
   const radii=new Float32Array(10).fill(-1);
-  const timers=[];
+  const fades=[];
   let nextSlot=0;
   return {
     radii,
@@ -55,8 +55,9 @@ export function mountContacts(viewport){
         distances.forEach((distance,i)=>{
           if(start<distance&&distance<=end){
             icons[i].hidden=false;
-            clearTimeout(timers[i]);
-            timers[i]=setTimeout(()=>{icons[i].hidden=true;},10000);
+            fades[i]?.cancel();
+            fades[i]=icons[i].animate([{opacity:1},{opacity:1,offset:.72},{opacity:0}],10000);
+            fades[i].onfinish=()=>{icons[i].hidden=true;};
           }
         });
         radii[slot]=end>500?-1:end;
@@ -65,7 +66,7 @@ export function mountContacts(viewport){
     reset(){
       radii.fill(-1);
       nextSlot=0;
-      icons.forEach((icon,i)=>{clearTimeout(timers[i]);icon.hidden=true;});
+      icons.forEach((icon,i)=>{fades[i]?.cancel();icon.hidden=true;});
     }
   };
 }
