@@ -1,7 +1,11 @@
+import {contacts,origins} from './contacts.js';
+
 // TerrainScanner's distance pulse and density mask on an orthographic seabed.
 const terrainVertex = `
 attribute vec2 position;
 uniform vec2 viewport;
+uniform vec3 sources[2];
+uniform vec2 waveA[10],waveB[10];
 uniform float time, density, ringWidth, speed, pixelRatio, baseDensity;
 uniform float boost, visibility, colorDistance, forceWidth, variation;
 varying vec3 tint;
@@ -33,13 +37,27 @@ void main(){
   float depth=clamp((cameraDistance-1.)/(colorDistance-1.),0.,1.);
   vec3 color=mix(vec3(.093372,1.,0.),vec3(1.,.440732,.127359),depth);
   if(pulse>.01)color=vec3(1.,.12549,0.);
+  // ModelSoundSource: radius = age * 10, cubic amplitude fade over 50 units.
+  vec2 range=vec2(distance(world,sources[0]),distance(world,sources[1]));
+  vec2 echo=vec2(0.);
+  for(int i=0;i<10;i++){
+    vec2 radii=vec2(waveA[i].x,waveB[i].x);
+    vec2 amplitude=vec2(waveA[i].y,waveB[i].y);
+    vec2 delta=abs(range-radii);
+    vec2 front=1.-smoothstep(vec2(0.),vec2(2.75),delta);
+    echo=max(echo,front*amplitude);
+  }
+  float signal=max(echo.x,echo.y);
+  probability+=signal*2.5;
+  vec3 echoColor=(echo.x*vec3(.30,1.,.80)+echo.y*vec3(.22,.76,1.))/max(.001,echo.x+echo.y);
+  color=mix(color,echoColor,smoothstep(.01,.45,signal));
   float alpha=visibility*(1.-hash(p.yx)*variation)*(1.+pulse*3.)*(1.+discovery*1.45);
-  tint=color*clamp(alpha,0.,1.);
+  tint=color*clamp(alpha+signal,0.,1.);
   float aspect=viewport.x/viewport.y;
   float zoom=min(1.,aspect/1.8);
   vec2 iso=vec2((p.x*.90-p.y*.76)/aspect,(p.x*.30+p.y*.37+h*.98)-.25)*zoom*1.68;
   gl_Position=vec4(iso,0.,1.);
-  gl_PointSize=(1.15+.8*h+pulse*.9)*pixelRatio;
+  gl_PointSize=(1.15+.8*h+pulse*.9+signal*1.3)*pixelRatio;
   if(hash(p)>probability) gl_Position.x=3.;
 }`;
 const dots = `precision mediump float;varying vec3 tint;
@@ -147,6 +165,11 @@ export function createRenderer(canvas, mode, invalidate){
       coords.push(col/225*2.25-1.125,row/190*1.9-.95);
   }
   const bed=mode===0?mesh(terrainVertex,dots,coords):null;
+  const waves=contacts.map(()=>new Float32Array(20));
+  if(bed){
+    bed.bind();
+    gl.uniform3fv(bed.uniforms['sources[0]'],origins);
+  }
   const overlay=mode===0?null:mesh(quad,mode===2?portrait:surface,[-1,-1,1,-1,-1,1,1,1]);
   if(mode===2){
     overlay.bind();
@@ -178,6 +201,17 @@ export function createRenderer(canvas, mode, invalidate){
       bed.bind();const u=bed.uniforms;
       gl.uniform2f(u.viewport,w,h);gl.uniform1f(u.pixelRatio,ratio);
       gl.uniform1f(u.time,time);
+      contacts.forEach(({phase,envelope},source)=>{
+        const elapsed=time+phase;
+        const beat=Math.floor(elapsed*2);
+        for(let i=0;i<10;i++){
+          const radius=(elapsed-(beat-i)*.5)*10;
+          const strength=envelope[((beat-i)%8+8)%8];
+          waves[source][2*i]=radius;
+          waves[source][2*i+1]=strength*(1-(radius/50)**3);
+        }
+        gl.uniform2fv(u[source===0?'waveA[0]':'waveB[0]'],waves[source]);
+      });
       const values={speed:params.speed,ringWidth:params.ringWidth,density:params.density,
         baseDensity:.101,boost:4,visibility:3.18,colorDistance:75.39,forceWidth:.32,variation:1};
       for(const [name,value] of Object.entries(values))gl.uniform1f(u[name],value);

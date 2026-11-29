@@ -1,9 +1,11 @@
 import {createRenderer} from './renderer.js';
 
+import {mountContacts,encounterAudio} from './contacts.js';
+
 const scenes=[
   {
     id:'sonar', name:'SonarShader', project:'Static Dread: The Submarine',
-    description:'Акустический импульс прочерчивает карту морского дна. Подберите плотность точек, чтобы разглядеть рельеф между вспышками.',
+    description:'Зелёная рамка отмечает дружественный катер, голубая — научное судно. Включите звук: гул двигателя и сигнал научного сонара расходятся по дну от своих источников.',
     notes:[
       ['Рельеф из точек','Каждая точка привязана к координате на морском дне. Вне импульса часть точек скрыта. Игрок видит общий силуэт рельефа, а плотность можно подобрать так, чтобы мелкие неровности оставались различимы.'],
       ['Глубина через цвет','Цвет меняется с расстоянием до наблюдателя: ближние точки зелёные, дальние — янтарные. Даже на неподвижном изображении можно отличить передний план от дальнего.'],
@@ -84,6 +86,16 @@ function mount(scene,mode){
   const gaze=[0,0];
   let time=0,drawScene,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let visible=false,previous=0,frame=0;
+  let syncAudio;
+  if(mode===0){
+    mountContacts(find('.viewport'));
+    const audio=document.createElement('button');
+    audio.textContent='Включить звук';
+    audio.setAttribute('aria-pressed','false');
+    find('.tools button').before(audio);
+    syncAudio=encounterAudio(audio,()=>time,()=>visible&&!paused&&!document.hidden&&!!drawScene,
+      ()=>{paused=false;playback();});
+  }
   function draw(){drawScene?.(params,time,gaze);}
   try{drawScene=createRenderer(canvas,mode,draw);}catch(error){
     console.error(error);
@@ -91,10 +103,11 @@ function mount(scene,mode){
   }
   function tick(now){
     frame=0;
-    if(previous)time+=Math.min(.1,(now-previous)/1000);
+    if(previous)time+=(now-previous)/1000;
     previous=now;draw();schedule();
   }
   function schedule(){
+    syncAudio?.();
     if(!paused&&visible&&!document.hidden&&drawScene){
       if(!frame)frame=requestAnimationFrame(tick);
     }else{cancelAnimationFrame(frame);frame=0;previous=0;}
@@ -119,7 +132,7 @@ function mount(scene,mode){
     sync();find('.controls').append(label);
     return {reset(){input.value=start;sync();}};
   });
-  find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());time=0;draw();};
+  find('.reset').onclick=()=>{inputs.forEach(item=>item.reset());if(mode===0&&syncAudio){const wasPaused=paused;paused=true;syncAudio();paused=wasPaused;}time=0;previous=0;draw();syncAudio?.();};
   find('.pause').onclick=()=>{paused=!paused;playback();};
   function aim(){
     if(!visible||mode===0)return;
