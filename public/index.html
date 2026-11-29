@@ -2,15 +2,24 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101415">
+<meta name="theme-color" content="#e9e7df">
 <title>Артем Горбачев — Unity Developer</title>
 <meta name="description" content="Портфолио Артема Горбачева. Игровые проекты, образование и интерактивная лаборатория Unity-шейдеров.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><a class="brand" href="#top"><b aria-hidden="true">◈</b> ofeerist<span>.dev</span></a><nav><a href="#lab">Шейдеры</a><a href="#experience">Опыт</a><a href="#education">Образование</a></nav></header>
-<main id="top"><section class="intro"><div><p class="tag">UNITY / GAME DEVELOPMENT</p><h1>Артем Горбачев<span>.</span></h1></div><p class="bio">Я Unity-разработчик. В Static Dread я работал над тем, как игрок видит мир: через экран сонара подлодки и через картины на стенах маяка. Занимаюсь и тем, что остаётся за кадром, — от логики интерфейсов до сетевой синхронизации.</p></section>
+<header><a class="brand" href="#top">ofeerist<span>.dev</span></a><nav aria-label="Разделы портфолио"><a href="#lab">Шейдеры</a><a href="#experience">Опыт</a><a href="#education">Образование</a></nav></header>
+<main id="top">
+<section class="intro" aria-labelledby="profile-name">
+  <div class="profile">
+    <p class="tag">Lead Developer · Unity</p>
+    <h1 id="profile-name">Артем<br>Горбачев</h1>
+    <p class="bio">Разрабатываю игры на Unity. В Static Dread через мои шейдеры игрок считывает сигналы сонара и замечает, как меняются картины на маяке. Работаю и над внутренними системами игр — от логики интерфейсов до сетевой синхронизации.</p>
+    <a class="profile-link" href="#lab">Посмотреть шейдеры <span aria-hidden="true">↓</span></a>
+  </div>
+  <div class="portrait"><img src="artem-gorbachev.webp" width="960" height="1280" alt="Портрет Артема Горбачева" fetchpriority="high"></div>
+</section>
 <section id="lab" aria-label="Интерактивные шейдеры">
 <template id="exhibit">
   <article>
