@@ -30,6 +30,17 @@
 </template>
 </section>
 <section id="experience" class="detail"><h2>Опыт</h2><dl><div><dt>Static Dread: The Submarine</dt><dd>Lead Developer</dd></div><div><dt>Survivors</dt><dd>Lead Developer</dd></div><div><dt>Static Dread: The Lighthouse</dt><dd>Developer</dd></div></dl></section>
+<section id="engineering" class="detail engineering">
+  <h2>Инженерные решения</h2>
+  <div><p class="project">Survivors</p>
+    <h3>Одна пространственная сетка для боевых запросов</h3>
+    <p>При расчёте электрического урона и поиске врагов в радиусе симуляция проверяет актуальность сетки. Если она уже построена, оба запроса используют один индекс позиций. Это убирает повторную сборку сетки на тех же данных.</p>
+    <h3>Повторное использование сетевых буферов</h3>
+    <p>Сервер группирует врагов, снаряды и добычу для отправки клиентам. Если размер группы не изменился, очередной снимок записывается в существующий массив. Это сокращает выделения памяти на регулярных рассылках.</p>
+    <h3>Подготовка экземпляров орды в Burst</h3>
+    <p>Одна задача берёт высоту воды из сетки, интерполирует её под каждым существом и готовит трансформации и данные значков статуса. Рендерер получает согласованные данные для отрисовки орды на поверхности воды.</p>
+  </div>
+</section>
 <section id="education" class="detail"><h2>Образование</h2><div><h3>Казахстанско-Британский технический университет</h3><p>Информационные системы</p></div></section></main>
 <footer><span>Артем Горбачев</span><a href="https://github.com/ofeerist">GitHub / ofeerist</a></footer>
 <script type="module" src="lab.js"></script></body></html>
