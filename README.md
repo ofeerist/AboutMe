@@ -1,22 +1,23 @@
-# Артем Горбачев · Unity Developer
+# Artem Gorbachev · Unity Developer
 
-Статическая визитка и три интерактивные WebGL-адаптации. HTML, CSS и JavaScript из public/ раздаются напрямую.
+A game development portfolio with three interactive WebGL studies adapted from Unity projects. The site serves HTML, CSS, JavaScript, and media directly from `public/`. It requires no build step.
 
-## Запуск
+## Local preview
 
-Из корня репозитория запустите `python3 -m http.server 8000 --directory public` и откройте http://localhost:8000.
+From the repository root, run:
 
-## Эффекты
+```sh
+python3 -m http.server 8000 --directory public
+```
 
-- **SonarShader** использует параметры слоя дна Terrain_TerrainScanner.mat (SonarObject.shader), цвета глубины, плотность разведки, ширину фронта и уплотнение точек. Импульсы в демо автоматически повторяются с интервалом 5 секунд из Sonar.unity. Рельеф процедурный. Два контакта используют игровые профили, цвета TargetHighlight и записи двигателя и научного сонара. Для веба RMS-огибающие рассчитаны заранее с интервалом 0,5 с. Фронт движется со скоростью 10 единиц/с и затухает на дистанции 50 единиц по формуле ModelSoundSource.
-- **Highlight** показывает SolarSuitHighlightCorners внутри окна батиметрической карты. Когда курсор покидает окно, SolarSuitHighlightArrow у края указывает на его положение. Цвет взят из upgradeCrystalHighlightColor.
-- **Глаз маяка** смешивает рисунки 6 и Pic6. Параметры волн, линзы и шума взяты из Supporter1.mat. В веб-версии локальное смещение текстуры заставляет нарисованный зрачок следить за указателем на странице. Рамка и маска проёма спроецированы с модели Frame.6 и текстуры PropsTex.
+Open [the local preview](http://localhost:8000) in a browser with WebGL support.
 
-## Cloudflare Workers
+## Shader studies
 
-В GitHub откройте Settings → Secrets and variables → Actions. Добавьте два секрета репозитория:
+- **SonarShader · Static Dread: The Submarine.** Scan a procedural seabed using the depth colors, contact density, and pulse width from `Terrain_TerrainScanner.mat` and `SonarObject.shader`. The scanner sends a pulse every five seconds. Turn on audio to hear the patrol boat's engine and the research vessel's sonar. Half-second RMS samples from the game recordings drive the strength of each contact's waves. Following `ModelSoundSource`, the waves travel at 10 world units per second and fade over 50 units.
+- **Highlight · Survivors.** Move the pointer across the nautical chart. Inside the chart, the game's `SolarSuitHighlightCorners` sprite frames the pointer. Outside it, `SolarSuitHighlightArrow` points toward it from the chart edge. Both markers use the game's upgrade crystal highlight color.
+- **The Lighthouse Eye · Static Dread: The Lighthouse.** Raise the paranormality level to blend the original lighthouse painting with its haunted variant, `Pic6`. The painted pupil follows the pointer anywhere on the page. Wave, lens, and noise settings come from `Supporter1.mat`. The frame and its aperture mask were projected from the game's `Frame.6` mesh and `PropsTex` texture.
 
-- CLOUDFLARE_ACCOUNT_ID — ID целевого аккаунта.
-- CLOUDFLARE_API_TOKEN — токен с правом Workers Scripts: Edit для этого аккаунта.
+## Deployment
 
-Workflow Deploy portfolio публикует public/ при push в main. Для первой публикации после добавления секретов запустите его вручную через Actions → Deploy portfolio → Run workflow. Адрес Worker появится в выводе Wrangler. Для ручного деплоя с локальной машины используйте `npx wrangler@4 deploy` после авторизации в нужном аккаунте.
+Cloudflare manages automatic deployments through its repository integration. The Workers configuration in `wrangler.jsonc` points to `public/` as the static asset directory.
