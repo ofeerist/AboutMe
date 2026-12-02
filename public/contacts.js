@@ -1,8 +1,8 @@
 // Half-second RMS envelopes of the two looping, four-second game recordings.
 export const contacts=[
-  {id:'patrol',title:'Дружественный катер',x:-.20,z:.13,color:'#55ff34',
+  {id:'patrol',x:-.20,z:.13,color:'#55ff34',
     phase:0,envelope:[.865,1,.956,.958,.84,.916,.93,.942]},
-  {id:'research',title:'Научное судно',x:.43,z:-.22,color:'#00c1ff',
+  {id:'research',x:.43,z:-.22,color:'#00c1ff',
     phase:1.25,envelope:[.065,.217,.993,.371,.065,.123,1,.358]}
 ];
 
@@ -14,16 +14,16 @@ function terrainHeight(x,z){
 }
 export const origins=contacts.flatMap(({x,z})=>[x*95,terrainHeight(x,z)*.42*95,z*95]);
 
-export function mountContacts(viewport){
+export function mountContacts(viewport,titles){
   const icons=contacts.map(contact=>{
     const mark=document.createElement('div');
     mark.className='sonar-contact';
     mark.hidden=true;
     mark.style.color=contact.color;
     const ship=new Image();
-    ship.src='contacts/'+contact.id+'.webp';
-    ship.alt=contact.title;
-    mark.title=contact.title;
+    ship.src='/contacts/'+contact.id+'.webp';
+    ship.alt=titles[contact.id];
+    mark.title=titles[contact.id];
     mark.append(ship);
     viewport.append(mark);
     return mark;

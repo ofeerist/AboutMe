@@ -17,9 +17,8 @@ nav a,footer{font-size:.94rem}
 .tag{color:#b5c2bd}.tag,h1,h2,h3,dl,dd,.bio{margin:0}
 h1{font-size:clamp(2.8rem,6.5vw,8rem);letter-spacing:-.07em;line-height:1.12}
 article{--accent:#c8f99d;border-block-start:1px solid var(--line)}
-#highlight{--accent:#c7d3ff}#painting{--accent:#e6b594}
+#painting{--accent:#e6b594}
 .stage{min-height:clamp(390px,55vh,680px);display:grid;grid-template-columns:32% 68%;align-items:center;position:relative;isolation:isolate;background:radial-gradient(ellipse at 68% 55%,#213d37 0%,#101c1e 46%,#0b1317 85%)}
-#highlight .stage{background:radial-gradient(ellipse at 70% 55%,#25303e,#121a22 50%,#10141b)}
 #painting .stage{background:radial-gradient(ellipse at 70% 48%,#45392f,#211d1c 43%,#161619)}
 .copy{position:relative;z-index:1}.project{color:var(--accent);margin:0 0 .6rem}
 .stage h2{font-size:clamp(3rem,5.8vw,7.6rem);font-weight:550;line-height:1;letter-spacing:-.075em}
@@ -41,13 +40,9 @@ footer{padding-block:1.5rem;border-top:1px solid var(--line);color:var(--soft)}
 @media(max-width:1100px){.controls{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:700px){header{min-height:58px}.brand{font-size:1rem}nav a{font-size:.85rem}.intro{display:block}.bio{margin-top:1rem}.stage{display:block;padding-top:2rem}.viewport{height:clamp(260px,72vw,400px);margin-inline:calc(-1 * var(--pad))}.description{max-width:44ch;margin-top:.8rem}.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.detail{grid-template-columns:1fr;gap:1rem}.detail dl>div{display:block}.project{font-size:.78rem}}
 
-.cursor-highlight{position:absolute;top:0;left:0;z-index:1;width:var(--size,40px);height:var(--size,40px);background:#26d9ff;mask:url(SolarSuitHighlightCorners.png) center / 100% 100% no-repeat;pointer-events:none}
 #sonar canvas{mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 14%,#000 86%,transparent);mask-composite:intersect}
 .controls{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));max-width:900px}
-#highlight .controls{max-width:300px}
 
-#highlight .viewport{overflow:hidden;border-radius:6px;background:#102126;box-shadow:inset 0 0 0 1px #415253}
-.cursor-highlight.edge-arrow{mask-image:url(SolarSuitHighlightArrow.png)}
 
 .tech-notes{padding:0 var(--pad) 1.5rem;background:#12191c}
 .tech-notes summary{width:fit-content;max-width:100%;cursor:pointer;color:var(--accent);font-weight:550}
@@ -55,16 +50,12 @@ footer{padding-block:1.5rem;border-top:1px solid var(--line);color:var(--soft)}
 .tech-notes dt{font-size:1.05rem;font-weight:600;margin-bottom:.45rem}
 .tech-notes dd{max-width:54ch;line-height:1.6}
 .sonar-contact{position:absolute;transform:translate(-50%,-50%);width:clamp(32px,4vw,54px);aspect-ratio:1;display:grid;place-items:center;pointer-events:none;filter:drop-shadow(0 1px 3px #031010)}
-.sonar-contact::before{content:"";position:absolute;inset:0;background:currentColor;mask:url(SolarSuitHighlightCorners.png) center/contain no-repeat}
+.sonar-contact::before{content:"";position:absolute;inset:0;border:2px solid currentColor;mask:linear-gradient(to right,#000 22%,transparent 22% 78%,#000 78%),linear-gradient(to bottom,#000 22%,transparent 22% 78%,#000 78%);mask-composite:intersect}
 .sonar-contact img{width:64%;height:52%;object-fit:contain}
 
 .sonar-contact[hidden]{display:none}
 .scan-trigger{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;cursor:crosshair}
 .scan-trigger:focus-visible{outline-offset:-3px}
-.cube-view{position:absolute;inset:0;touch-action:none;cursor:grab}
-.cube-view:active{cursor:grabbing}
-.cube-view[hidden]{display:none}
-#highlight .controls{max-width:900px}
 
 .engineering p:not(.project){max-width:72ch;margin:.35rem 0 1.5rem}
 .engineering .project{color:var(--soft)}

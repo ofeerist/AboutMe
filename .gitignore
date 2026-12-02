@@ -1,0 +1,5 @@
+/.dev.vars*
+/.portfolio-login.txt
+/private/
+/.wrangler/
+/node_modules/

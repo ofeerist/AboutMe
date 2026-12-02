@@ -1,4 +1,5 @@
 import {contacts,origins} from './contacts.js';
+import {createContext,quad,quadVertices} from './webgl.js';
 
 // TerrainScanner's distance pulse and density mask on an orthographic seabed.
 const terrainVertex = `
@@ -69,32 +70,6 @@ void main(){
 }`;
 const dots = `precision mediump float;varying vec3 tint;
 void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(tint,1.-smoothstep(.3,.5,d));}`;
-const quad = 'attribute vec2 position;varying vec2 uv;void main(){uv=position*.5+.5;gl_Position=vec4(position,0.,1.);}';
-const surface = `precision highp float;
-varying vec2 uv;
-uniform vec2 viewport, pointer;
-uniform float time;
-void main(){
-  vec2 aspect=vec2(viewport.x/viewport.y,1.);
-  vec2 p=(uv-.5)*aspect;
-  // A fictional archipelago, surveyed as nested isobaths on a plotting chart.
-  vec2 q=mat2(.87,-.50,.50,.87)*p;
-  float ridge=q.y+.13*sin(q.x*6.)+.036*sin(q.x*17.);
-  float height=.36*exp(-18.*ridge*ridge)*( .72+.35*cos(q.x*8.))
-              +.027*sin(q.y*29.+q.x*8.)+.012*cos(q.x*41.-q.y*24.);
-  float band=abs(fract(height*28.+.5)-.5);
-  float contour=1.-smoothstep(.014,.072,band);
-  float land=smoothstep(.325,.335,height);
-  vec3 sea=mix(vec3(.038,.085,.105),vec3(.095,.215,.23),clamp(height*2.3,0.,1.));
-  vec3 color=mix(sea,vec3(.29,.31,.24),land);
-  color+=contour*mix(vec3(.09,.17,.16),vec3(.13,.12,.07),land);
-  vec2 cell=abs(fract(p*8.+.5)-.5);
-  color+=.036*(1.-smoothstep(.002,.014,min(cell.x,cell.y)));
-  float d=length((uv-pointer)*aspect);
-  float echo=exp(-d*14.)*(.5+.5*cos(d*65.-time*2.));
-  gl_FragColor=vec4(color+echo*vec3(.015,.10,.09),1.);
-}`;
-
 // The eye is painted directly on Pic6. Move its pupil inside the lantern.
 const portrait = `precision highp float;
 varying vec2 uv;
@@ -135,109 +110,70 @@ void main(){
   gl_FragColor=vec4(mix(base,haunted+patina,level*eyeAlpha),1.);
 }`;
 
-export function createRenderer(canvas, mode, invalidate){
-  const gl=canvas.getContext('webgl',{alpha:true,antialias:false});
-  if(!gl) throw Error('WebGL unavailable');
-  function program(vertex,fragment){
-    const result=gl.createProgram();
-    for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
-      const shader=gl.createShader(type);
-      gl.shaderSource(shader,source);
-      gl.compileShader(shader);
-      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
-      gl.attachShader(result,shader);
-    }
-    gl.linkProgram(result);
-    if(!gl.getProgramParameter(result,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(result));
-    return result;
-  }
-  function mesh(vertex,fragment,coords){
-    const shader=program(vertex,fragment), buffer=gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(coords),gl.STATIC_DRAW);
-    const uniforms={};
-    for(let i=0;i<gl.getProgramParameter(shader,gl.ACTIVE_UNIFORMS);i++){
-      const name=gl.getActiveUniform(shader,i).name;
-      uniforms[name]=gl.getUniformLocation(shader,name);
-    }
-    const pos=gl.getAttribLocation(shader,'position');
-    return {uniforms,bind(){
-      gl.useProgram(shader);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-      gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
-    }};
-  }
-
+export function createSonarRenderer(canvas){
+  const {gl,mesh,prepareFrame}=createContext(canvas);
   const coords=[];
-  if(mode===0){
-    for(let row=0;row<=190;row++)for(let col=0;col<=225;col++)
-      coords.push(col/225*2.25-1.125,row/190*1.9-.95);
-  }
-  const bed=mode===0?mesh(terrainVertex,dots,coords):null;
+  for(let row=0;row<=190;row++)for(let col=0;col<=225;col++)
+    coords.push(col/225*2.25-1.125,row/190*1.9-.95);
+  const bed=mesh(terrainVertex,dots,coords);
   const waves=contacts.map(()=>new Float32Array(20));
-  if(bed){
-    bed.bind();
-    gl.uniform3fv(bed.uniforms['sources[0]'],origins);
-  }
-  const overlay=mode===0?null:mesh(quad,mode===2?portrait:surface,[-1,-1,1,-1,-1,1,1,1]);
-  if(mode===2){
-    overlay.bind();
-    const urls=['lighthouse.webp','lighthouse-eye.webp','frame-6.png'];
-    const samplers=['painting','hauntedPainting','frame'];
-    urls.forEach((url,index)=>{
-      const texture=gl.createTexture(), image=new Image();
-      gl.uniform1i(overlay.uniforms[samplers[index]],index);
-      image.onload=()=>{
-        gl.activeTexture(gl.TEXTURE0+index);
-        gl.bindTexture(gl.TEXTURE_2D,texture);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-        for(const parameter of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
-          gl.texParameteri(gl.TEXTURE_2D,parameter,gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
-        invalidate();
-      };
-      image.src=url;
-    });
-  }
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  return (params,time,gaze,radii)=>{
-    const ratio=Math.min(devicePixelRatio,mode===1?1:1.5,Math.sqrt(900000/(canvas.clientWidth*canvas.clientHeight)));
-    const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
-    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT);
-    if(mode===0){
-      bed.bind();const u=bed.uniforms;
-      gl.uniform2f(u.viewport,w,h);gl.uniform1f(u.pixelRatio,ratio);
-      gl.uniform1fv(u['scanRadii[0]'],radii);
-      contacts.forEach(({id,phase,envelope},source)=>{
-        const elapsed=time+phase;
-        const beat=Math.floor(elapsed*2);
-        for(let i=0;i<10;i++){
-          const radius=(elapsed-(beat-i)*.5)*10;
-          const strength=envelope[((beat-i)%8+8)%8]*params[id]/100;
-          waves[source][2*i]=radius;
-          waves[source][2*i+1]=strength*(1-(radius/50)**3);
-        }
-        gl.uniform2fv(u[source===0?'waveA[0]':'waveB[0]'],waves[source]);
-      });
-      const values={lift:params.lift,ringWidth:params.ringWidth,density:params.density,
-        baseDensity:.101,boost:4,visibility:3.18,colorDistance:75.39,forceWidth:.32,variation:1};
-      for(const [name,value] of Object.entries(values))gl.uniform1f(u[name],value);
-      gl.drawArrays(gl.POINTS,0,coords.length/2);
-    }
-    if(mode!==0){
-      overlay.bind();const u=overlay.uniforms;
-      gl.uniform2f(u.viewport,w,h);
-      gl.uniform1f(u.time,time);
-      if(mode===1){
-        gl.uniform2fv(u.pointer,gaze);
-      }else{
-        gl.uniform2fv(u.gaze,gaze);
-        const values={level:params.level/100,lens:params.lens,eyeAlpha:1,travel:.30,
-          pupilSize:1,outlineSize:1,amplitude:.05,frequency:1,wobbleSpeed:.7,lensSpeed:.4,grain:3};
-        for(const [name,value] of Object.entries(values))gl.uniform1f(u[name],value);
+  bed.bind();gl.uniform3fv(bed.uniforms['sources[0]'],origins);
+
+  return (params,time,scanner)=>{
+    const {w,h,ratio}=prepareFrame();
+    const radii=scanner.radii;
+    bed.bind();const u=bed.uniforms;
+    gl.uniform2f(u.viewport,w,h);gl.uniform1f(u.pixelRatio,ratio);
+    gl.uniform1fv(u['scanRadii[0]'],radii);
+    contacts.forEach(({id,phase,envelope},source)=>{
+      const elapsed=time+phase;
+      const beat=Math.floor(elapsed*2);
+      for(let i=0;i<10;i++){
+        const radius=(elapsed-(beat-i)*.5)*10;
+        const strength=envelope[((beat-i)%8+8)%8]*params[id]/100;
+        waves[source][2*i]=radius;
+        waves[source][2*i+1]=strength*(1-(radius/50)**3);
       }
-      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-    }
+      gl.uniform2fv(u[source===0?'waveA[0]':'waveB[0]'],waves[source]);
+    });
+    const values={lift:params.lift,ringWidth:params.ringWidth,density:params.density,
+      baseDensity:.101,boost:4,visibility:3.18,colorDistance:75.39,forceWidth:.32,variation:1};
+    for(const [name,value] of Object.entries(values))gl.uniform1f(u[name],value);
+    gl.drawArrays(gl.POINTS,0,coords.length/2);
+  };
+}
+
+export function createPaintingRenderer(canvas,invalidate){
+  const {gl,mesh,prepareFrame}=createContext(canvas);
+  const overlay=mesh(quad,portrait,quadVertices);
+  overlay.bind();
+  const urls=['/lighthouse.webp','/lighthouse-eye.webp','/frame-6.png'];
+  const samplers=['painting','hauntedPainting','frame'];
+  urls.forEach((url,index)=>{
+    const texture=gl.createTexture(), image=new Image();
+    gl.uniform1i(overlay.uniforms[samplers[index]],index);
+    image.onload=()=>{
+      gl.activeTexture(gl.TEXTURE0+index);
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+      for(const parameter of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
+        gl.texParameteri(gl.TEXTURE_2D,parameter,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+      invalidate();
+    };
+    image.src=url;
+  });
+  return (params,time,painting)=>{
+    const {w,h}=prepareFrame();
+    overlay.bind();
+    const u=overlay.uniforms;
+    gl.uniform2f(u.viewport,w,h);
+    gl.uniform1f(u.time,time);
+    gl.uniform2fv(u.gaze,painting.gaze);
+    const values={level:params.level/100,lens:params.lens,eyeAlpha:1,travel:.30,
+      pupilSize:1,outlineSize:1,amplitude:.05,frequency:1,wobbleSpeed:.7,lensSpeed:.4,grain:3};
+    for(const [name,value] of Object.entries(values))gl.uniform1f(u[name],value);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   };
 }

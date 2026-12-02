@@ -1,5 +1,11 @@
 {
   "name": "ofeerist-aboutme",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./public" }
+  "main": "server/worker.js",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/", "/index.html", "/login", "/logout", "/private", "/private/*"] },
+  "durable_objects": { "bindings": [{ "name": "SESSIONS", "class_name": "PortfolioSession" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PortfolioSession"] }],
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "10492", "simple": { "limit": 10, "period": 60 } }
+  ]
 }
