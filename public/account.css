@@ -30,8 +30,9 @@
 }
 .portrait {
   display: block;
-  width: clamp(9rem, 16vw, 13rem);
-  margin-top: 1.25rem;
+  float: inline-start;
+  width: clamp(6rem, 9vw, 9rem);
+  margin: .2rem 1.1rem .5rem 0;
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;

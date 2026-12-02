@@ -169,7 +169,7 @@ export default {
       return reply(home(lang, content));
     }
     if (path === '/login') return key ? redirect('/') : reply(login(lang));
-    if (page) return key ? redirect('/', '#private-projects') : redirect('/login');
+    if (page) return key ? redirect('/', '#highlight') : redirect('/login');
     if (!key) return reply(null, 401);
     const files = await openVault(key);
     const name = path.slice('/private/'.length);
