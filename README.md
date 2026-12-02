@@ -1,6 +1,6 @@
 # Artem Gorbachev · Unity Developer
 
-A Unity game development portfolio in English, Russian and Kazakh. The Cloudflare Worker renders the public portfolio, the sign-in form and an authenticated project page. WebGL exhibits and their controls follow the page language.
+A Unity game development portfolio in English, Russian and Kazakh. The Cloudflare Worker renders one portfolio homepage. Signing in adds a private projects section and its navigation link. WebGL exhibits and their controls follow the page language.
 
 ## Local preview
 
@@ -10,7 +10,7 @@ Use Node.js 22.12+ and Wrangler 4.169 or later. From this checkout, run:
 npx wrangler dev
 ```
 
-Open the local URL printed by Wrangler. Select a language in the header or use `/?lang=en`, `/?lang=ru` or `/?lang=kk`. Open `/private` to sign in. The local account details are in `.portfolio-login.txt`.
+Open the local URL printed by Wrangler. Select a language in the header or use `/?lang=en`, `/?lang=ru` or `/?lang=kk`. Use the sign-in link in the header to return to the homepage with the private projects available. The local account details are in `.portfolio-login.txt`.
 
 ## Shader studies
 
@@ -19,7 +19,7 @@ Open the local URL printed by Wrangler. Select a language in the header or use `
 
 ## Private materials
 
-The account password unlocks the AES-GCM bundle using a key derived with PBKDF2. A successful login starts a four-hour server-side session. A Cloudflare Durable Object holds the key until expiry or sign-out. The browser receives only a secure, HTTP-only session identifier. The Worker checks this session before returning the private page or any of its assets. The editable originals live in the ignored `private/` directory. The deployed Worker contains their AES-GCM encrypted bundle, `server/vault.json`. To rebuild the bundle after editing a text, image or demo, run:
+The account password unlocks the AES-GCM bundle using a key derived with PBKDF2. A successful login starts a four-hour server-side session. A Cloudflare Durable Object holds the key until expiry or sign-out. The browser receives only a secure, HTTP-only session identifier. The Worker checks this session before adding the private section to the homepage or returning its assets. The editable originals live in the ignored `private/` directory. The deployed Worker contains their AES-GCM encrypted bundle, `server/vault.json`. To rebuild the bundle after editing a text, image or demo, run:
 
 ```sh
 node scripts/private.mjs pack

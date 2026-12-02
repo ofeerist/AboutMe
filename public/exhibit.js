@@ -52,7 +52,7 @@ export function mountExhibit(scene,createRenderer,setup){
   const canvas=find('canvas');
   canvas.setAttribute('aria-describedby',hint.id);
   canvas.setAttribute('aria-label',scene.name+' — '+ui.preview);
-  document.querySelector('#lab').append(section);
+  document.getElementById(scene.id).replaceWith(section);
   const params={};
   const sliders={};
   let time=0,drawScene,paused=matchMedia('(prefers-reduced-motion: reduce)').matches;

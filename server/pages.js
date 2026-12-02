@@ -81,23 +81,20 @@ function escapeHtml(value) {
   })[c]);
 }
 
-function page(lang, view, title, body) {
+function page(lang, view, title, body, signedIn = false) {
   const t = copy[lang];
   const homeUrl = '/?lang=' + lang;
-  const privateUrl = '/private?lang=' + lang;
-  const labScript = view === 'private' ? '/private/lab.js' : '/lab.js';
   const languageLinks = languages.map(({code, name, label}) =>
     `<a lang="${code}" hreflang="${code}" href="?lang=${code}" aria-label="${name}" title="${name}"${code === lang ? ' aria-current="true"' : ''}>${label}</a>`
   ).join('');
   let sections = `<a href="${homeUrl}">${t.home}</a>`;
   if (view === 'home') {
     sections = `<a href="#lab">${t.shaders}</a><a href="#experience">${t.experience}</a><a href="#education">${t.education}</a>`;
-  } else if (view === 'private') {
-    sections += `<a href="#experience">${t.experience}</a><a href="#lab">${t.shaders}</a>`;
+    if (signedIn) sections += `<a href="#private-projects">${t.projects}</a>`;
   }
-  const account = view === 'private'
+  const account = signedIn
     ? `<form method="post" action="/logout?lang=${lang}"><button class="account-link" type="submit">${t.exit}</button></form>`
-    : view === 'home' ? `<a class="account-link" href="${privateUrl}">${t.enter}</a>` : '';
+    : view === 'home' ? `<a class="account-link" href="/login?lang=${lang}">${t.enter}</a>` : '';
 
   return `<!doctype html>
 <html lang="${lang}">
@@ -108,7 +105,7 @@ function page(lang, view, title, body) {
 ${view === 'home' ? `<meta name="description" content="${t.description}">` : '<meta name="robots" content="noindex, nofollow">'}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/account.css">
-${view === 'private' ? '<link rel="stylesheet" href="/private/lab.css">' : ''}
+${signedIn ? '<link rel="stylesheet" href="/private/lab.css">' : ''}
 </head>
 <body>
 <header class="site-header">
@@ -121,7 +118,8 @@ ${view === 'private' ? '<link rel="stylesheet" href="/private/lab.css">' : ''}
 </header>
 <main id="top">${body}</main>
 <footer><span>${t.first} ${t.last}</span><a href="https://solarsuit.games/">Solarsuit Games</a><a href="https://github.com/ofeerist">GitHub / ofeerist</a></footer>
-${view !== 'login' ? `<script type="module" src="${labScript}"></script>` : ''}
+${view === 'home' ? '<script type="module" src="/lab.js"></script>' : ''}
+${signedIn ? '<script type="module" src="/private/lab.js"></script>' : ''}
 </body></html>`;
 }
 
@@ -140,6 +138,7 @@ function exhibits(t) {
     <details class="tech-notes"><summary>${t.notes}</summary><dl></dl></details>
   </article>
 </template>
+<div id="sonar"></div><div id="painting"></div>
 </section>`;
 }
 
@@ -147,16 +146,16 @@ function credits(t, cards) {
   return `<section id="experience" class="detail"><h2>${t.experience}</h2><div class="credits">${cards.join('')}</div></section>`;
 }
 
-function engineering(t, groups) {
+function engineering(t, groups, id = 'engineering') {
   const paragraphs = groups.map(({project, notes}) =>
     `<p class="project">${escapeHtml(project)}</p>` + notes.map(([heading, text]) =>
       `<h3>${escapeHtml(heading)}</h3><p>${escapeHtml(text)}</p>`
     ).join('')
   ).join('');
-  return `<section id="engineering" class="detail engineering"><h2>${t.engineering}</h2><div>${paragraphs}</div></section>`;
+  return `<section id="${id}" class="detail engineering"><h2>${t.engineering}</h2><div>${paragraphs}</div></section>`;
 }
 
-export function home(lang) {
+export function home(lang, privateContent = null) {
   const t = copy[lang];
   const cards = publicProjects.map(({name, role, steamId, demo}) => `<section>
     <p class="role">${t[role]}</p><h3>${name}</h3>
@@ -174,26 +173,27 @@ export function home(lang) {
   ${exhibits(t)}
   ${credits(t, cards)}
   ${engineering(t, studies)}
-  <section id="education" class="detail"><h2>${t.education}</h2><div><h3>${t.university}</h3><p>${t.degree}</p></div></section>`;
-  return page(lang, 'home', `${t.first} ${t.last} — ${t.lead} · Unity`, body);
+  <section id="education" class="detail"><h2>${t.education}</h2><div><h3>${t.university}</h3><p>${t.degree}</p></div></section>
+  ${privateContent ? privateProjects(t, privateContent[lang]) : ''}`;
+  return page(lang, 'home', `${t.first} ${t.last} — ${t.lead} · Unity`, body, Boolean(privateContent));
 }
 
-export function portfolio(lang, privateContent) {
-  const t = copy[lang];
-  const content = privateContent[lang];
+function privateProjects(t, content) {
   const cards = content.projects.map(({title, role, summary, links}) => `<section>
     ${role ? `<p class="role">${escapeHtml(role)}</p>` : ''}<h3>${escapeHtml(title)}</h3>
     <p>${escapeHtml(summary)}</p>
-    ${(links || []).map(([anchor, label]) => `<a href="#${escapeHtml(anchor)}">${escapeHtml(label)}</a>`).join(' ')}
+    ${(links || []).map(([anchor, label]) => `<a href="#${anchor === 'engineering' ? 'private-engineering' : escapeHtml(anchor)}">${escapeHtml(label)}</a>`).join(' ')}
   </section>`);
-  const body = `<section class="intro profile private-intro" aria-labelledby="private-title">
-    <div><p class="tag">${t.first} ${t.last}</p><h1 id="private-title">${t.projects}</h1></div>
-    <img class="portrait" src="/private/portrait.webp" width="256" height="256" alt="${t.first} ${t.last}">
-  </section>
-  ${credits(t, cards)}
-  ${exhibits(t)}
-  ${engineering(t, content.engineering)}`;
-  return page(lang, 'private', `${t.projects} — ${t.first} ${t.last}`, body);
+  return `<section id="private-projects" aria-labelledby="private-title">
+    <div class="detail">
+      <div><h2 id="private-title">${t.projects}</h2>
+        <img class="portrait" src="/private/portrait.webp" width="256" height="256" loading="lazy" alt="${t.first} ${t.last}">
+      </div>
+      <div class="credits">${cards.join('')}</div>
+    </div>
+    <div id="highlight"></div>
+    ${engineering(t, content.engineering, 'private-engineering')}
+  </section>`;
 }
 
 export function login(lang, errorCode = '') {

@@ -28,10 +28,10 @@
 .site-header :focus-visible, .access-page :focus-visible, .detail :focus-visible, .intro :focus-visible {
   outline-color: #4c6327;
 }
-.private-intro { grid-template-columns: minmax(0, 1fr) auto; }
 .portrait {
   display: block;
-  width: clamp(9rem, 19vw, 16rem);
+  width: clamp(9rem, 16vw, 13rem);
+  margin-top: 1.25rem;
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
@@ -83,7 +83,5 @@
   .account-link { font-size: .85rem; }
   .access-page { grid-template-columns: 1fr; min-height: 68vh; gap: 1.25rem; }
   .access-copy p { margin-bottom: 0; }
-  .private-intro { grid-template-columns: minmax(0, 1fr) auto; }
-  .private-intro h1 { font-size: clamp(2.5rem, 8vw, 4.2rem); overflow-wrap: anywhere; }
   .portrait { width: clamp(5rem, 21vw, 9rem); }
 }

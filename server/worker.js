@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import sealed from './vault.json' with { type: 'json' };
 import { decode64, encode64, deriveVaultKey, readVault } from './crypto.js';
-import { home, login, portfolio } from './pages.js';
+import { home, login } from './pages.js';
 
 const sessionName = '__Host-portfolio';
 const sessionSeconds = 4 * 60 * 60;
@@ -123,8 +123,8 @@ export default {
       headers.set('Content-Type', type);
       return new Response(request.method === 'HEAD' ? null : body, { status, headers });
     }
-    function redirect(target) {
-      headers.set('Location', target + '?lang=' + lang);
+    function redirect(target, fragment = '') {
+      headers.set('Location', target + '?lang=' + lang + fragment);
       return reply(null, 303);
     }
 
@@ -153,22 +153,25 @@ export default {
       const id = env.SESSIONS.newUniqueId();
       await env.SESSIONS.get(id).start(key);
       headers.append('Set-Cookie', sessionCookie(id.toString(), sessionSeconds));
-      return redirect('/private');
+      return redirect('/');
     }
 
-    if (path === '/' || path === '/index.html') return reply(home(lang));
     if (path === '/logout') {
       headers.set('Allow', 'POST');
       return reply(null, 405);
     }
     const key = await currentSession(request, env)?.read();
-    if (path === '/login') return key ? redirect('/private') : reply(login(lang));
-    if (!key) return page ? redirect('/login') : reply(null, 401);
-    const files = await openVault(key);
-    if (page) {
+    if (path === '/' || path === '/index.html') {
+      if (!key) return reply(home(lang));
+      headers.set('X-Robots-Tag', 'noindex, noarchive');
+      const files = await openVault(key);
       const content = JSON.parse(new TextDecoder().decode(decode64(files['content.json'])));
-      return reply(portfolio(lang, content));
+      return reply(home(lang, content));
     }
+    if (path === '/login') return key ? redirect('/') : reply(login(lang));
+    if (page) return key ? redirect('/', '#private-projects') : redirect('/login');
+    if (!key) return reply(null, 401);
+    const files = await openVault(key);
     const name = path.slice('/private/'.length);
     const type = mime[name.split('.').pop()];
     if (!type || !Object.hasOwn(files, name)) return reply(null, 404);
