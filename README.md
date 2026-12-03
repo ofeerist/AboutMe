@@ -2,6 +2,8 @@
 
 A Unity game development portfolio in English, Russian and Kazakh. The Cloudflare Worker renders one portfolio homepage. Signing in adds a portrait to the profile and appends private work to the shader, experience and engineering lists. WebGL exhibits and their controls follow the page language.
 
+[Open the portfolio](https://aboutme.podvallove.org/) · [Assignment checkpoints and test instructions](docs/checkpoints.md)
+
 ## Local preview
 
 Use Node.js 22.12+ and Wrangler 4.169 or later. From this checkout, run:
