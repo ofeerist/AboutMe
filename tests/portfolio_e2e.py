@@ -111,16 +111,16 @@ def local_case(browser, account, lang, width, shaders, speed_label, record):
 
 
 def live_case(browser, record):
-    with browser.new_context(locale='ru') as ctx:
+    with browser.new_context(locale='en') as ctx:
         page = ctx.new_page()
-        response = page.goto(LIVE + '/?lang=ru')
+        response = page.goto(LIVE + '/?lang=en')
         assert response.status == 200
         expect(page.locator('#lab > article')).to_have_count(2)
         expect(page.locator('.language-switch a')).to_have_count(3)
         page.locator('a.account-link').click()
-        expect(page.locator('form.login-form')).to_be_visible()
+        expect(page.locator('.login-form button')).to_have_text('Sign in')
         assert ctx.request.get(LIVE + '/private/portrait.webp').status == 401
-        record('T08', 'ru', page.viewport_size['width'])
+        record('T08', 'en', page.viewport_size['width'])
 
 
 def main():

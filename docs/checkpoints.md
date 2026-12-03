@@ -1,119 +1,122 @@
-# Портфолио Unity-разработчика
+# Unity Developer Portfolio
 
-[Опубликованный сайт](https://aboutme.podvallove.org/) · [Проверенная версия приложения](https://github.com/ofeerist/AboutMe/commit/a7cdacbc1d885542ccda35c51859a6faa7f09bbf) · [Успешная сборка Cloudflare](https://github.com/ofeerist/AboutMe/runs/143534110588)
+[Open the portfolio in English](https://aboutme.podvallove.org/?lang=en) · [Reviewed application revision](https://github.com/ofeerist/AboutMe/commit/a7cdacbc1d885542ccda35c51859a6faa7f09bbf) · [Cloudflare build result](https://github.com/ofeerist/AboutMe/runs/143534110588)
 
-## 1. Требования и backlog
+## 1. Requirements review
 
-Посетитель на одной странице знакомится с разработчиком и пробует его шейдеры. Преподаватель с выданным аккаунтом видит расширенное портфолио в тех же разделах. В объём этой версии вошли один аккаунт, три языка и размещение на Cloudflare Workers. Самостоятельная регистрация и редактирование проектов через сайт в объём этой версии не входят.
+Visitors can learn about the developer and try his Unity shader studies on a single page. An instructor with the supplied account can see additional work in the same sections. The scope covers one account, three interface languages and deployment to Cloudflare Workers. Account registration and in-browser project editing are outside this release.
 
-| ID | Пользовательская история | Проверяемый критерий | Приоритет | Состояние |
+| ID | User story | Acceptance criterion | Priority | Status |
 | --- | --- | --- | --- | --- |
-| R01 | Как гость, хочу изучить открытое портфолио. | Два публичных демо, три записи опыта, две инженерные заметки и образование. HTML главной не запрашивает закрытые файлы. | Основной | Реализовано |
-| R02 | Как посетитель, хочу выбрать удобный язык. | EN, RU и KK переключают меню и подписи демо. Повторный переход на главную сохраняет язык. | Основной | Реализовано |
-| R03 | Как посетитель, хочу проверить действие шейдера. | Сонар реагирует на запуск. Параметр скорости меняется клавиатурой и сбрасывается к 30. | Основной | Реализовано |
-| R04 | Как проверяющий, хочу войти с выданным аккаунтом. | Неверный пароль даёт ошибку, правильный возвращает на главную с выбранным языком. | Основной | Реализовано |
-| R05 | Как проверяющий, хочу видеть дополнительную работу в контексте. | Третье демо следует за публичной парой. К трём проектам добавляются два, к двум заметкам ещё три. Портрет появляется в профиле. | Основной | Реализовано |
-| R06 | Как посетитель с телефона, хочу читать портфолио и пользоваться меню. | На проверенных ширинах 360, 390 и 1280 px нет горизонтального переполнения страницы, ссылки навигации помещаются в окне. | Основной | Реализовано |
-| R07 | Как владелец, хочу ограничить выдачу материалов сессией. | Изображение при входе возвращается с no-store. После выхода снова видны два демо, прямые запросы портрета и закрытого JS получают 401 с пустым телом. | Основной | Реализовано |
-| R08 | Как преподаватель, хочу открыть сайт по обычной ссылке. | Публичный HTTPS-адрес возвращает 200, показывает демо и открывает форму входа. | Основной | Реализовано |
+| R01 | As a guest, I want to explore the public portfolio. | The homepage shows two demos, three project credits, two engineering notes and education. Its HTML contains no private asset paths. | Core | Implemented |
+| R02 | As a visitor, I want to choose a language. | EN, RU and KK change the navigation and demo controls. The choice persists when I revisit the homepage. | Core | Implemented |
+| R03 | As a player, I want to try a shader. | I can trigger a sonar pulse, change its speed with the keyboard and reset it to 30. | Core | Implemented |
+| R04 | As an instructor, I want to sign in with the supplied account. | A wrong password produces an error. Valid credentials return me to the homepage in my selected language. | Core | Implemented |
+| R05 | As an instructor, I want to see additional work in context. | A third demo follows the public pair. Two projects and three engineering notes follow the public entries. A portrait appears in the profile. | Core | Implemented |
+| R06 | As a phone user, I want to read the page and reach its navigation. | At the tested widths of 360, 390 and 1280 px, the page fits the viewport and all navigation links remain within its bounds. | Core | Implemented |
+| R07 | As the owner, I want private files to require an active session. | An authenticated portrait response has a no-store directive. After sign-out, the page shows two demos and direct requests for the portrait and private JavaScript return HTTP 401 with empty bodies. | Core | Implemented |
+| R08 | As an instructor, I want to open the portfolio from a public link. | The HTTPS homepage returns 200, displays the demos and links to the sign-in form. | Core | Implemented |
 
-**Открытые задачи backlog.** Следующая учебная задача — показать материалы преподавателю и записать его замечания. Если преподаватель попросит изменение, добавить его как отдельную задачу с критерием приёмки. Утверждение требований и дизайна преподавателем пока не подтверждено.
+**Remaining backlog item.** Present the portfolio and record the instructor’s decision for each checkpoint. Record any requested change as a backlog item with an acceptance criterion. Instructor approval is pending.
 
-## 2. Дизайн, маршруты и языки
+## 2. Design review
 
-| Маршрут или элемент | Гость | Активная сессия |
+### Sitemap and access
+
+| Route | Guest | Signed-in visitor |
 | --- | --- | --- |
-| Главная `/` | Профиль, два шейдера, опыт, инженерные заметки, образование | Те же разделы в том же порядке. Новые записи в конце соответствующих списков |
-| `GET /login` | Форма с двумя полями | Переход на главную |
-| `POST /login` и `POST /logout` | Проверка введённых данных | Завершение сессии и переход на главную |
-| `/private` | Переход к форме входа | Ссылка на третье демо главной |
-| `/private/<файл>` | HTTP 401 | Только разрешённые типы файлов из архива |
+| Homepage `/` | Profile, shader lab, experience, engineering notes and education | The same sections in the same order, with extra entries at the end of the relevant lists |
+| `GET /login` | Two-field sign-in form | Redirect to the homepage |
+| `POST /login` | Validate credentials and establish a session on success | Submitting valid credentials starts a new session |
+| `POST /logout` | Return to the homepage | End the session, expire the cookie and return to the homepage |
+| `/private` | Redirect to sign-in | Redirect to the third demo on the homepage |
+| `/private/<file>` | HTTP 401 | Serve an allowed file from the encrypted bundle |
 
-**Каркас главной страницы и входа**
+### Wireframes
 
 ```text
-Гость                    После входа                Форма входа
-Навигация | язык | вход  Навигация | язык | выход    Ссылка на главную | язык
-Имя       | биография    Имя | портрет и биография   Название и пояснение
-Шейдер 1                 Шейдер 1                   Логин    [          ]
-Шейдер 2                 Шейдер 2                   Пароль   [          ]
-                         Шейдер 3                   [ Войти ]
-Опыт × 3                 Опыт × 5                   Сообщение при ошибке
-Заметки × 2              Заметки × 5
-Образование              Образование
+Guest homepage              Signed-in homepage           Sign-in form
+Menu | language | Sign in   Menu | language | Sign out   Home link | language
+Name | biography            Name | portrait and bio      Heading and instructions
+Shader 1                    Shader 1                     Username [          ]
+Shader 2                    Shader 2                     Password [          ]
+                            Shader 3                     [ Sign in ]
+Experience     3 projects   Experience     5 projects    Error after invalid entry
+Engineering    2 notes      Engineering    5 notes
+Education                   Education
 ```
 
-На узком экране профиль и описание шейдера выстраиваются сверху вниз. Ссылки меню переносятся на следующую строку. Порядок материалов сохраняется.
+On narrow screens, the profile and the shader preview use a single-column layout. Navigation links can wrap onto a second row. The reading order stays the same.
 
-**Архитектура и UML-диаграмма последовательности**
+### UML sequence diagram
 
 ```mermaid
 sequenceDiagram
-    actor U as Посетитель
-    participant B as Браузер
+    actor U as Visitor
+    participant B as Browser
     participant W as Cloudflare Worker
-    participant V as Зашифрованный архив
-    participant S as Durable Object сессии
-    U->>B: Отправить форму входа
+    participant V as Encrypted bundle
+    participant S as Session Durable Object
+    U->>B: Submit sign-in form
     B->>W: POST /login
-    W->>V: Проверить ключ на содержимом архива
-    alt Неверные данные
-        W-->>B: 401, форма с сообщением
-    else Успешный вход
-        W->>S: Сохранить ключ и срок сессии
-        W-->>B: 303, cookie с идентификатором
-        B->>W: GET / с cookie
-        W->>S: Прочитать активную сессию
-        S-->>W: Ключ доступа
-        W-->>B: Главная с дополнениями
+    alt Invalid credentials
+        W-->>B: HTTP 401 and sign-in error
+    else Valid credentials
+        W->>V: Open bundle with password-derived key
+        W->>S: Store key and session expiry
+        W-->>B: Set session cookie and redirect (303)
+        B->>W: GET / with cookie
+        W->>S: Read active session
+        S-->>W: Return key
+        W-->>B: Render homepage with additional work
         B->>W: POST /logout
-        W->>S: Удалить данные сессии
-        W-->>B: Сброс cookie, 303 на главную
+        W->>S: Delete session data
+        W-->>B: Expire cookie and redirect to homepage (303)
     end
 ```
 
-Worker формирует HTML. Браузер исполняет WebGL-демо. Cloudflare раздаёт статику из `public/`; закрытые файлы Worker выдаёт после проверки сессии. Срок сессии — четыре часа. В Git хранится зашифрованный архив. Редактируемые закрытые материалы и данные входа остаются в рабочей копии.
+The Worker renders HTML and authorizes each private asset request. The browser runs the WebGL demos. Cloudflare serves public assets from `public/`. Each session lasts up to four hours. Git contains the encrypted bundle. The owner keeps the editable originals and sign-in details in the local working copy.
 
-**План локализации.** На этапе добавления текста заполняются EN, RU и KK для навигации, формы, ошибок, описаний, подписей ползунков, подсказок и технических заметок. Публичный текст страницы находится в `server/pages.js`, подписи публичных демо — в `public/scene-copy.js` и `public/exhibit.js`; закрытые переводы обновляются до упаковки архива. Явный выбор `?lang=` имеет приоритет перед cookie и предпочтениями браузера. Если подходящего языка нет, используется русский. Проверка T02 проходит через видимый переключатель и повторное открытие главной.
+**Localization plan.** Provide English, Russian and Kazakh versions of navigation, forms, errors, descriptions, control labels, hints and technical notes. Public page copy lives in `server/pages.js`. Public demo labels live in `public/scene-copy.js` and `public/exhibit.js`. Update private translations before packing the bundle. The Worker checks the explicit language parameter first, then the saved cookie, then browser preferences. Russian is the fallback. T02 exercises the visible switcher and revisits the homepage.
 
-## 3. Прототип и риски
+## 3. Prototype review
 
-Первый каркас портфолио появился в `10f6414`, интерактивные демонстрации в `df6e9a0`, конфигурация размещения в `ff08e69`. В `413f588` добавлены вход и три языка. Версия приложения, принятая для этой проверки, — `a7cdacb`. Инструкция локального запуска находится в README.
+The first responsive portfolio appeared in `10f6414`, interactive studies in `df6e9a0` and the deployment configuration in `ff08e69`. Revision `413f588` introduced sign-in and three languages. The application version reviewed here is `a7cdacb`. The README gives the local preview command.
 
-| Часть репозитория | Ответственность |
+| Repository component | Responsibility |
 | --- | --- |
-| `public/` | Стили, открытые изображения, WebGL и элементы управления |
-| `server/worker.js`, `server/pages.js` | Маршруты, сессии, выбор языка и сборка HTML |
-| `server/crypto.js`, `server/vault.json` | Работа с ключом и зашифрованным содержимым |
-| `scripts/private.mjs` | Локальная упаковка и восстановление материалов |
-| `wrangler.jsonc` | Статика, Durable Object, ограничение частоты входа |
-| `tests/portfolio_e2e.py` | Локальный сценарий и гостевая проверка опубликованного сайта |
+| `public/` | Styles, public images, WebGL rendering and controls |
+| `server/worker.js`, `server/pages.js` | Routing, sessions, language selection and HTML rendering |
+| `server/crypto.js`, `server/vault.json` | Key derivation and encrypted content |
+| `scripts/private.mjs` | Pack and restore private materials locally |
+| `wrangler.jsonc` | Static assets, session storage and sign-in rate limiting |
+| `tests/portfolio_e2e.py` | Local browser scenarios and a guest check on the deployed site |
 
-| Риск | Что сделано | Остаток |
+| Risk | Mitigation | Remaining exposure or verification |
 | --- | --- | --- |
-| Ранее опубликованные сведения доступны в истории Git | Текущие закрытые материалы публикуются зашифрованными | Старые коммиты по-прежнему публичны. Владелец решает, допустим ли прежний материал |
-| Материал можно запросить по прямой ссылке | Worker проверяет сессию на каждом запросе закрытого файла | T07 проверяет переход от разрешённого доступа к 401 после выхода |
-| Пароль нужен для восстановления архива на новом компьютере | Данные доступа исключены из Git. Предусмотрен локальный unpack | Владелец хранит резервную копию пароля отдельно |
-| Устройство без WebGL или узкий экран | В демо есть текст ошибки; меню переносится | Проверены три размера в Chromium. Отдельного прогона на физических устройствах не проводилось |
+| Previously published content remains in Git history | Publish new private materials in an encrypted bundle. | Earlier public commits remain accessible. The owner must assess the sensitivity of those historical versions. |
+| A visitor requests a private file by URL | Check the session on every private file request. | T07 verifies authorized delivery and refusal after sign-out. |
+| The password is lost | Keep sign-in details out of Git and provide a local unpack command. | The owner needs a separate password backup to restore the bundle on another computer. |
+| A device lacks WebGL or has a small display | Provide a WebGL error message and allow navigation to wrap. | Three Chromium viewport sizes were checked. Physical devices and other browser engines were outside that run. |
 
-## 4. Качество и трассировка
+## 4. Quality review
 
-Прогон 2 декабря 2026 года. T01–T07 выполнены в Chromium с тремя наборами: RU 1280×840, EN 390×840, KK 360×840. T08 выполнен отдельно для гостя по опубликованному URL. В сумме 21 локальная проверка и одна проверка опубликованного сайта прошли успешно.
+The December 3, 2026 run used Chromium 145. T01–T07 ran locally in Russian at 1280 × 840, English at 390 × 840 and Kazakh at 360 × 840. T08 ran separately on the published English site in a guest browser. All 21 local case executions and the live check passed.
 
-| Требование → тест | Наблюдение при выполнении |
+| Requirement and test | Observed result |
 | --- | --- |
-| R01 → T01 | Два демо в заданном порядке, три проекта, две заметки, в HTML нет путей к закрытым файлам |
-| R02 → T02 | Язык сохранился, атрибут lang, пункт меню и подпись ползунка соответствовали выбранному языку |
-| R03 → T03 | Клавиша увеличила скорость с 30 до 31, сброс вернул 30. Запуск сонара и просмотр картины прошли без сообщения об ошибке WebGL |
-| R04 → T04 | Неверный пароль вернул 401 и видимое сообщение. Корректный вход открыл главную на выбранном языке |
-| R05 → T05 | На главной три демо, пять проектов и пять заметок. Начало списков и меню сохранены, портрет загружен. Переход по ссылке на технические заметки и обновление страницы работают |
-| R06 → T06 | Страница помещается по ширине, ссылки навигации доступны, ошибок выполнения JavaScript не зарегистрировано |
-| R07 → T07 | Приватное изображение получено браузером с no-store. Выход вернул гостевые списки. Две прямые ссылки дали 401 |
-| R08 → T08 | HTTPS-главная вернула 200, отобразила два демо, три языка и форму входа. Портрет без входа вернул 401 |
+| R01 → T01 | Two public demos appeared in order. Three projects and two notes were present. Guest HTML contained no private resource paths. |
+| R02 → T02 | The language persisted. The document language, menu label and slider label matched the selected locale. |
+| R03 → T03 | An arrow key changed the speed from 30 to 31. Reset restored 30. The sonar and painting opened without a WebGL error message. |
+| R04 → T04 | An incorrect password returned 401 with a visible error. Successful sign-in returned to the homepage in the selected language. |
+| R05 → T05 | The page contained three demos, five projects and five notes. Public entries kept their order, the portrait loaded and the engineering link and refresh worked. |
+| R06 → T06 | Navigation stayed in the viewport. There was no horizontal page overflow or JavaScript execution error during the scenario. |
+| R07 → T07 | The browser received the portrait with no-store. Sign-out restored the guest lists. Both private resource requests returned 401. |
+| R08 → T08 | The public HTTPS homepage returned 200 and showed two demos, three language links and a working sign-in form. A guest request for the portrait returned 401. |
 
-### Повторить проверки
+### Reproduce the checks
 
-В первом терминале запустите `npx wrangler dev` на стандартном порту 8787. Для локального полного прогона нужен файл доступа `.portfolio-login.txt` владельца. Во втором терминале с Python и установленным Chromium Playwright:
+Start `npx wrangler dev` on port 8787 in the first terminal. The local suite uses the owner’s `.portfolio-login.txt`. Run the following commands in a second terminal:
 
 ```sh
 python -m pip install playwright==1.58.0
@@ -122,22 +125,22 @@ python tests/portfolio_e2e.py --report /tmp/portfolio-local.json
 python tests/portfolio_e2e.py --live --report /tmp/portfolio-live.json
 ```
 
-Режим `--live` выполняет только гостевые проверки и не читает файл учётных данных. Успешный запуск завершается с кодом 0. В JSON записываются среда, версия браузера, время и успешно завершившиеся проверки.
+The live mode performs guest checks and does not read credentials. On success the process exits with code 0. Each JSON report records the target, browser version, timestamp and completed checks. Russian and Kazakh strings in the test fixtures are expected user-interface labels used to verify those translations.
 
-### Ревью и исправления
+### Defects, agent review and corrections
 
-| Наблюдение | Исправление | Подтверждение |
+| Finding | Correction | Verification |
 | --- | --- | --- |
-| Первоначальный вход переводил на отдельную страницу. Публичные работы исчезали из контекста | В `9a8938a` после входа стала открываться главная | T04 проверяет адрес возврата |
-| Дополнительные работы находились в самостоятельном блоке. По уточнению автора шейдер должен идти сразу за публичной парой | В `a7cdacb` дополнения встроены в соответствующие списки | T05 сравнивает порядок и состав до и после входа |
-| В ходе ревью тестов ИИ-агент обнаружил, что отдельный HTTP-клиент на локальном HTTP проверял загрузку портрета вне браузерной навигации. Первый прогон остановился на T07 | Успешную загрузку теперь фиксирует сетевой ответ самого браузера при обновлении страницы, а прямой отказ проверяется отдельно | Исправленный T07 прошёл во всех трёх наборах |
+| The first sign-in flow opened a separate page and removed the public work from view. | Revision `9a8938a` returned signed-in visitors to the homepage. | T04 checks the return URL. |
+| Private work appeared in its own block. The author wanted the extra shader immediately after the public pair. | Revision `a7cdacb` appended private items to the corresponding public lists. | T05 checks order and counts before and after sign-in. |
+| During agent-assisted test review, the first T07 run stopped when a separate HTTP client tried to verify an authenticated image on local HTTP. | Capture the browser’s image response during reload. Check the direct refusal separately after sign-out. | The corrected T07 passed in all three configurations. |
 
-## 5. Выпуск, рефлексия и показ
+## 5. Launch review
 
-Версия опубликована через автоматическую сборку из main. Публичный адрес и ссылка на сборку приведены в начале документа. Персональный отчёт для проверки и видео содержат закрытые материалы и находятся у автора. Учётные данные передаются преподавателю отдельно.
+Cloudflare deployed the application from `main`. The live URL, reviewed revision and successful build are linked at the top of this document. The instructor packet contains a report, screenshots, an English-captioned demo and test results. The owner supplies credentials separately.
 
-**Рефлексия по реализации.** Отдельная закрытая страница позволила быстро проверить вход, но мешала увидеть работу разработчика в общем списке. После двух уточнений единая главная сохранила порядок чтения портфолио. Сравнение гостевого и авторизованного DOM теперь проверяет именно это требование. При следующей итерации два состояния главной стоит согласовать по каркасам до реализации маршрутов.
+**Reflection.** A separate private page made it easy to test authentication, but the instructor lost sight of the public projects on sign-in. Moving the content to its own block on the homepage still put the third shader outside the lab. The final layout keeps the public reading order and extends each list in place. The browser suite now compares both states. For a future iteration, the guest and signed-in wireframes should be reviewed together before the routes are implemented.
 
-**Короткий показ.** Открыть главную на русском, запустить сонар, показать второй шейдер. Выполнить вход и прокрутить страницу к третьему демо и расширенному опыту. Переключить язык. Выйти и показать возврат к двум демо. Для завершения открыть прямую ссылку на закрытый ресурс в гостевом окне и показать статус 401.
+**Short demonstration.** Open the English homepage, trigger a sonar pulse and visit the lighthouse painting. Sign in, show the profile portrait, then visit the third shader and the two additional experience entries. Sign out and confirm that the public demos remain. For a live Q&A, open the private portrait URL as a guest to show the 401 response.
 
-**Статус проверки преподавателем.** По всем пяти этапам подготовлены материалы. Решение, дата и замечания заполняются по факту просмотра преподавателем.
+**Instructor decision.** Evidence for all five checkpoints is ready for review. The instructor records the decision, date and comments after the presentation.
